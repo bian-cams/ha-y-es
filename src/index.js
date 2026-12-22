@@ -1,6 +1,7 @@
 import { limpiarJpeg } from './jpeg.js';
 import { actualizar } from './rio.js';
 import { BASE } from './base.js';
+import { aLaRuta } from './ruta.js';
 import TABLAS from '../migraciones/0001_inicio.sql';
 import PUNTOS from '../migraciones/0002_puntos.sql';
 
@@ -92,7 +93,7 @@ async function estado(req, env, ctx) {
     env.DB.prepare("SELECT id,tipo,categoria,titulo,detalle,zona,nombre,telefono,lat,lon FROM avisos WHERE estado='aprobado' AND vence>? ORDER BY creado DESC LIMIT 400").bind(ahora())]);
   const cfg = Object.fromEntries(c.results.map(x => [x.clave, JSON.parse(x.valor)])), por = {}; for (const x of f.results) (por[x.reporte] ??= []).push(x.id);
   const s = env.TURNSTILE_SITIO, pend = eq ? (await env.DB.prepare("SELECT (SELECT COUNT(*) FROM reportes WHERE estado='pendiente' OR (estado='confirmado' AND revisado=0))+(SELECT COUNT(*) FROM avisos WHERE estado='pendiente') n").first()).n : 0;
-  const res = json({ niveles: Object.fromEntries(n.results.map(x => [x.fecha, x.nivel])), ruta: cfg.ruta, modelo: cfg.modelo, reportes: r.results.map(x => ({ ...x, fotos: por[x.id] || [] })), avisos: a.results, equipo: eq ? { nombre: eq, pendientes: pend } : undefined, turnstile: s && !s.startsWith('PEGAR') ? s : undefined }, 200, eq ? {} : { 'cache-control': 'public, max-age=30' });
+  const res = json({ niveles: Object.fromEntries(n.results.map(x => [x.fecha, x.nivel])), modelo: cfg.modelo, reportes: r.results.map(x => ({ ...x, fotos: por[x.id] || [] })), avisos: a.results, equipo: eq ? { nombre: eq, pendientes: pend } : undefined, turnstile: s && !s.startsWith('PEGAR') ? s : undefined }, 200, eq ? {} : { 'cache-control': 'public, max-age=30' });
   if (!eq) ctx.waitUntil(cache.put(llave, res.clone())); return res;
 }
 
@@ -104,6 +105,7 @@ async function reportar(req, env) {
   await humano(req, env, d.reto);
   if (!Object.hasOwn(MOJA, d.tipo)) throw new Fallo('Elegí qué ves en el lugar.');
   const { lat, lon } = d; if (typeof lat !== 'number' || typeof lon !== 'number' || !(lat > CAJA.la0 && lat < CAJA.la1 && lon > CAJA.lo0 && lon < CAJA.lo1)) throw new Fallo('Ese lugar queda fuera de la zona del mapa.');
+  if (aLaRuta(lat, lon) < 30) throw new Fallo('La ruta Transchaco no se reporta acá: su estado lo informan las autoridades.');
   const cm = d.cm == null ? null : d.cm; if (cm !== null && !(Number.isInteger(cm) && cm >= 0 && cm <= 600)) throw new Fallo('Escribí los centímetros, entre 0 y 600.');
   const nota = texto(d.comentario, 160, 0, 'el comentario'), subidas = form.getAll('foto'); if (subidas.length > 3) throw new Fallo('Hasta 3 fotos por reporte.');
   const limpias = []; for (const f of subidas) {
@@ -194,10 +196,6 @@ async function nivel(req, env) {
   const { fecha, nivel: n } = await cuerpo(req); if (!/^\d{4}-\d\d-\d\d$/.test(fecha) || fecha > hoyPy() || typeof n !== 'number' || !(n >= -3 && n <= 13)) throw new Fallo('Revisá la fecha y el nivel.');
   await env.DB.prepare("INSERT INTO niveles VALUES(?,?,'equipo') ON CONFLICT(fecha) DO UPDATE SET nivel=excluded.nivel,origen='equipo'").bind(fecha, n).run(); await olvidar(req); return json({ ok: 1 });
 }
-async function ruta(req, env) {
-  const { estado: e } = await cuerpo(req); if (!['costados', 'agua', 'libre', 'sd'].includes(e)) throw new Fallo('Estado no válido.');
-  await env.DB.prepare("INSERT INTO config VALUES('ruta',?) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor").bind(JSON.stringify({ estado: e, fecha: hoyPy() })).run(); await olvidar(req); return json({ ok: 1 });
-}
 async function limpiar(env) {
   await env.DB.batch([env.DB.prepare('UPDATE reportes SET red=NULL WHERE creado<? AND red IS NOT NULL').bind(hace(168)), env.DB.prepare('UPDATE avisos SET red=NULL WHERE creado<? AND red IS NOT NULL').bind(hace(168)), env.DB.prepare('DELETE FROM denuncias WHERE creado<?').bind(hace(168)), env.DB.prepare('DELETE FROM limites WHERE vence<?').bind(Math.floor(Date.now() / 1000)),
     env.DB.prepare("DELETE FROM reportes WHERE estado='rechazado' AND creado<?").bind(hace(720)), env.DB.prepare("DELETE FROM avisos WHERE (vence IS NOT NULL AND vence<?) OR (estado='rechazado' AND creado<?)").bind(hace(168), hace(168))]);
@@ -216,7 +214,7 @@ export default {
       } else if (req.method === 'POST') {
         if (req.headers.get('origin') !== u.origin) throw new Fallo('Pedido no permitido.', 403); // nada desde otras páginas
         const pub = { '/api/reportes': reportar, '/api/avisos': avisar, '/api/avisos/denunciar': denunciar, '/api/avisos/borrar': borrar, '/api/equipo/entrar': entrar }[p]; if (pub) return await pub(req, env);
-        const eq = { '/api/equipo/decidir': decidir, '/api/equipo/nivel': nivel, '/api/equipo/ruta': ruta, '/api/equipo/salir': salir }[p]; if (eq) { const yo = await esEquipo(req, env); if (!yo) throw new Fallo('Entrá con la clave del equipo.', 401); return await eq(req, env, yo) }
+        const eq = { '/api/equipo/decidir': decidir, '/api/equipo/nivel': nivel, '/api/equipo/salir': salir }[p]; if (eq) { const yo = await esEquipo(req, env); if (!yo) throw new Fallo('Entrá con la clave del equipo.', 401); return await eq(req, env, yo) }
       }
       throw new Fallo('No encontrado.', 404);
     } catch (e) { if (e instanceof Fallo) return json({ error: e.message }, e.s); console.error(e); return json({ error: 'Algo falló de nuestro lado. Probá de nuevo en un minuto.' }, 500) }

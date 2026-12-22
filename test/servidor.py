@@ -40,7 +40,7 @@ ve('decidir cerrado',ir('POST','/api/equipo/decidir',{'clase':'reporte','id':x['
 ve('aprobar',ir('POST','/api/equipo/decidir',{'clase':'reporte','id':x['id'],'accion':'aprobar'},ck=E)[0]==200); z=est(x['id'],E); ve('publicada',z['estado']=='confirmado' and z['fotos']==[fo] and ir('GET','/foto/'+fo)[0]==200)
 q=next(r for r in ir('GET','/api/equipo/cola',ck=E)[1]['reportes'] if r['id']==r4['id']); ir('POST','/api/equipo/decidir',{'clase':'reporte','id':r4['id'],'accion':'rechazar'},ck=E); ve('rechazada se borra',est(r4['id'],E) is None and ir('GET','/foto/'+q['fotos'][0],ck=E)[0]==404)
 # basura
-for n,d in dict(tipo={**P,'tipo':'constructor'},lejos={**P,'lat':-34.6},cm={**P,'cm':9e9},texto={**P,'comentario':'x'*500},lista=[1],nulo=None,latt={**P,'lat':"1' OR 1=1"}).items(): s=rep(d,ip=I(9))[0]; ve('rechaza '+n,s==400,s)
+for n,d in dict(tipo={**P,'tipo':'constructor'},lejos={**P,'lat':-34.6},cm={**P,'cm':9e9},texto={**P,'comentario':'x'*500},lista=[1],nulo=None,latt={**P,'lat':"1' OR 1=1"},ruta={**P,'lat':-25.088057,'lon':-57.5303595}).items(): s=rep(d,ip=I(9))[0]; ve('rechaza '+n,s==400,s)
 ve('no imagen',rep(P,ip=I(10),fotos=[b'<svg onload=alert(1)>'+b' '*500])[0]==400); ve('foto enorme',rep(P,ip=I(11),fotos=[F+b'0'*1600000])[0]==413); ve('cuerpo enorme',rep(P,ip=I(12),fotos=[b'0'*6000000])[0]==413); ve('cuatro fotos',rep(P,ip=I(13),fotos=[F[:3000]]*4)[0]==400); ve('id raro',ir('GET','/foto/../../x')[0]==404)
 ip=I(14); ve('límite por conexión',[rep({**P,'lon':-57.6},ip=ip)[0] for _ in range(14)][-1]==429)
 # avisos

@@ -15,7 +15,6 @@ const Z=[
 {id:'cos',n:'Costanera y calles junto al río',m:'casco',ll:[-25.09964,-57.51974],r:700,s:'agua',t:'Primera línea frente al río, desde el norte de la costanera hasta el final de Av. Wilfrido Insaurralde.'},
 {id:'pan',n:'Pañete Syry y zona de la iglesia CFA',m:'casco',ll:[-25.08300,-57.52830],s:'agua',t:'El agua entra desde el río Verde y sigue el arroyo, al este de la ruta PY09.'},
 {id:'p9',n:'Borde sur del casco urbano',m:'casco',ll:[-25.10290,-57.52960],r:500,s:'agua',t:'Desde el final de Av. Wilfrido Insaurralde hasta la ruta PY09.'},
-{id:'con',n:'Ruta PY09, del casco urbano al río Confuso',m:'casco',ll:[-25.10694,-57.54655],r:500,s:'agua',t:'Es el paso por tierra hacia Remansito. El estado de la calzada figura arriba de esta lista.'},
 {id:'cen',n:'Centro',m:'casco',ll:[-25.09288,-57.52467],s:'nd',t:'El plan urbano lo describe como zona elevada, sin inundaciones frecuentes, aunque junta agua de lluvia.'}];
 
 const base={'2026-11-22':1.89,'2026-11-23':2.05,'2026-11-24':2.23,'2026-11-25':2.55,'2026-11-26':2.82,'2026-11-27':3.07,'2026-11-28':3.33,'2026-11-29':3.55,'2026-11-30':3.76,'2026-12-01':3.96,'2026-12-02':4.25,'2026-12-03':4.53,'2026-12-04':4.75,'2026-12-05':4.94,'2026-12-06':5.12,'2026-12-08':5.50,'2026-12-09':5.73,'2026-12-10':5.87,'2026-12-11':6.08,'2026-12-12':6.38,'2026-12-13':6.63,'2026-12-14':6.82,'2026-12-15':7.10,'2026-12-16':7.30,'2026-12-17':7.50,'2026-12-18':7.70,'2026-12-19':8.07,'2026-12-20':8.26,'2026-12-21':8.50,'2026-12-22':8.68};

@@ -43,7 +43,7 @@ Se entra en `/equipo` con la clave propia. La sesión dura 12 horas. Para sacar 
 
 - **Por revisar:** fotos, reportes, servicios y lugares pendientes.
 - **Publicado:** lo que ya se ve, quién lo aprobó y el botón para quitarlo.
-- **Río y ruta:** nivel del río y estado de la PY09.
+- **Nivel del río:** carga manual si falla la lectura automática.
 
 ## Pruebas
 
@@ -51,6 +51,7 @@ Se entra en `/equipo` con la clave propia. La sesión dura 12 horas. Para sacar 
 
 ## Límites conocidos
 
+- La ruta Transchaco (PY09) no se calcula ni se acepta en reportes: su estado lo informan las autoridades.
 - El plan gratis de fotos guarda hasta 1 GB. El sitio acepta como máximo 300 fotos por día.
 - La lectura automática del nivel (DMH) y del caudal (GloFAS) no se probó con las páginas reales. Mirá el registro el primer día y cargá el nivel a mano si falta.
 - La cookie y la conexión dificultan que alguien se haga pasar por dos personas, pero no lo impiden del todo.
