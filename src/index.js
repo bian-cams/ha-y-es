@@ -214,11 +214,11 @@ export default {
         if (p === '/api/equipo/publicado') { if (!await esEquipo(req, env)) throw new Fallo('Entrá con la clave del equipo.', 401); return await publicado(env) }
       } else if (req.method === 'POST') {
         if (req.headers.get('origin') !== u.origin) throw new Fallo('Pedido no permitido.', 403); // nada desde otras páginas
-        const pub = { '/api/reportes': reportar, '/api/avisos': avisar, '/api/avisos/denunciar': denunciar, '/api/avisos/borrar': borrar, '/api/equipo/entrar': entrar }[p]; if (pub) { const res = await pub(req, env); if (p === '/api/reportes' || p === '/api/avisos') ctx.waitUntil(avisarEquipo(env, u.origin)); return res }
+        const pub = { '/api/reportes': reportar, '/api/avisos': avisar, '/api/avisos/denunciar': denunciar, '/api/avisos/borrar': borrar, '/api/equipo/entrar': entrar }[p]; if (pub) { const res = await pub(req, env); if (p === '/api/reportes' || p === '/api/avisos') ctx.waitUntil(avisarEquipo(env, u.origin).then(x => console.log('correo: ' + x))); return res }
         const eq = { '/api/equipo/decidir': decidir, '/api/equipo/nivel': nivel, '/api/equipo/salir': salir }[p]; if (eq) { const yo = await esEquipo(req, env); if (!yo) throw new Fallo('Entrá con la clave del equipo.', 401); return await eq(req, env, yo) }
       }
       throw new Fallo('No encontrado.', 404);
     } catch (e) { if (e instanceof Fallo) return json({ error: e.message }, e.s); console.error(e); return json({ error: 'Algo falló de nuestro lado. Probá de nuevo en un minuto.' }, 500) }
   },
-  async scheduled(ev, env, ctx) { ctx.waitUntil((async () => { await preparar(env); if (ev.cron !== '*/15 * * * *') { console.log(JSON.stringify(await actualizar(env, BASE))); await limpiar(env) } await avisarEquipo(env, env.SITIO) })()) },
+  async scheduled(ev, env, ctx) { ctx.waitUntil((async () => { await preparar(env); if (ev.cron !== '*/15 * * * *') { console.log(JSON.stringify(await actualizar(env, BASE))); await limpiar(env) } console.log('correo: ' + await avisarEquipo(env, env.SITIO)) })()) },
 };
