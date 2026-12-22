@@ -8,6 +8,8 @@
   // Todos los días a las 7:20, 9:20 y 13:20 de Paraguay
   "triggers": { "crons": ["20 10,12,16 * * *"] },
   // La clave de sitio de Turnstile es pública. Las dos secretas (CLAVES_EQUIPO y TURNSTILE_SECRETO) van con "npx wrangler secret put"
-  "vars": { "TURNSTILE_SITIO": "PEGAR-CLAVE-DE-SITIO" },
+  "vars": { "TURNSTILE_SITIO": "0x4AAAAAAG8whRn0j6LJktAt" },
+  "workers_dev": true,
+  "preview_urls": false,
   "observability": { "enabled": true }
 }
