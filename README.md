@@ -47,6 +47,10 @@ Se entra en `/equipo` con la clave propia. La sesión dura 12 horas. Para sacar 
 - **Publicado:** lo que ya se ve, quién lo aprobó y el botón para quitarlo.
 - **Nivel del río:** carga manual si falla la lectura automática.
 
+## Correo al equipo
+
+Cuando llega algo para revisar, el sitio manda un correo con Resend, como mucho uno cada 15 minutos. Se activa con dos secretos: `RESEND_CLAVE` (la clave de resend.com) y `CORREO_AVISOS` (a dónde avisar). Sin dominio propio, Resend solo entrega al correo con el que se creó la cuenta.
+
 ## Pruebas
 
 `npm test` prueba la limpieza de fotos y la lectura del nivel. `python3 test/servidor.py` prueba el servidor local con la base recién creada.

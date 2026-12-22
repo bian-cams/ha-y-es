@@ -2,6 +2,7 @@ import { limpiarJpeg } from './jpeg.js';
 import { actualizar } from './rio.js';
 import { BASE } from './base.js';
 import { aLaRuta } from './ruta.js';
+import { avisarEquipo } from './correo.js';
 import TABLAS from '../migraciones/0001_inicio.sql';
 import PUNTOS from '../migraciones/0002_puntos.sql';
 
@@ -87,7 +88,7 @@ async function estado(req, env, ctx) {
   const cache = caches.default, llave = new Request(new URL('/api/estado', req.url).href), eq = galleta(req, 'equipo') ? await esEquipo(req, env) : null;
   if (!eq) { const g = await cache.match(llave); if (g) return g }
   const [n, c, r, f, a] = await env.DB.batch([
-    env.DB.prepare('SELECT fecha,nivel FROM niveles ORDER BY fecha DESC LIMIT 200'), env.DB.prepare('SELECT clave,valor FROM config WHERE clave<>\'secreto\''),
+    env.DB.prepare('SELECT fecha,nivel FROM niveles ORDER BY fecha DESC LIMIT 200'), env.DB.prepare('SELECT clave,valor FROM config WHERE clave IN (\'modelo\')'),
     env.DB.prepare("SELECT id,tipo,cm,lat,lon,fecha,creado,estado,CASE WHEN revisado>=1 THEN comentario ELSE '' END comentario FROM reportes WHERE estado='confirmado' OR (estado='pendiente' AND creado>?) ORDER BY creado DESC LIMIT 1500").bind(hace(72)),
     env.DB.prepare('SELECT id,reporte FROM fotos WHERE visible=1 ORDER BY creado DESC LIMIT 1500'),
     env.DB.prepare("SELECT id,tipo,categoria,titulo,detalle,zona,nombre,telefono,lat,lon FROM avisos WHERE estado='aprobado' AND vence>? ORDER BY creado DESC LIMIT 400").bind(ahora())]);
@@ -213,11 +214,11 @@ export default {
         if (p === '/api/equipo/publicado') { if (!await esEquipo(req, env)) throw new Fallo('Entrá con la clave del equipo.', 401); return await publicado(env) }
       } else if (req.method === 'POST') {
         if (req.headers.get('origin') !== u.origin) throw new Fallo('Pedido no permitido.', 403); // nada desde otras páginas
-        const pub = { '/api/reportes': reportar, '/api/avisos': avisar, '/api/avisos/denunciar': denunciar, '/api/avisos/borrar': borrar, '/api/equipo/entrar': entrar }[p]; if (pub) return await pub(req, env);
+        const pub = { '/api/reportes': reportar, '/api/avisos': avisar, '/api/avisos/denunciar': denunciar, '/api/avisos/borrar': borrar, '/api/equipo/entrar': entrar }[p]; if (pub) { const res = await pub(req, env); if (p === '/api/reportes' || p === '/api/avisos') ctx.waitUntil(avisarEquipo(env, u.origin)); return res }
         const eq = { '/api/equipo/decidir': decidir, '/api/equipo/nivel': nivel, '/api/equipo/salir': salir }[p]; if (eq) { const yo = await esEquipo(req, env); if (!yo) throw new Fallo('Entrá con la clave del equipo.', 401); return await eq(req, env, yo) }
       }
       throw new Fallo('No encontrado.', 404);
     } catch (e) { if (e instanceof Fallo) return json({ error: e.message }, e.s); console.error(e); return json({ error: 'Algo falló de nuestro lado. Probá de nuevo en un minuto.' }, 500) }
   },
-  async scheduled(ev, env, ctx) { ctx.waitUntil((async () => { await preparar(env); console.log(JSON.stringify(await actualizar(env, BASE))); await limpiar(env) })()) },
+  async scheduled(ev, env, ctx) { ctx.waitUntil((async () => { await preparar(env); if (ev.cron !== '*/15 * * * *') { console.log(JSON.stringify(await actualizar(env, BASE))); await limpiar(env) } await avisarEquipo(env, env.SITIO) })()) },
 };
