@@ -1,0 +1,210 @@
+import { limpiarJpeg } from './jpeg.js';
+import { actualizar } from './rio.js';
+import { BASE } from './base.js';
+
+const MOJA = { hay: 1, llego: 1, prof: 1, seco: 0, falta: 0, bajo: 0 };
+const TIPOS = ['servicio', 'lugar'], LUGARES = ['Albergue', 'Centro de donaciones', 'Olla popular'];
+const CERCA = 600, RADIO = 150, HORAS = 48, FOTO_MAX = 1_500_000, DIAS_AVISO = 14;
+const CAJA = { la0: -25.33, la1: -25.0, lo0: -57.72, lo1: -57.42 }; // Villa Hayes, Remansito y alrededores
+
+class Fallo extends Error { constructor(m, s = 400) { super(m); this.s = s } }
+const enc = new TextEncoder(), ahora = () => new Date().toISOString(), hace = h => new Date(Date.now() - h * 36e5).toISOString();
+const hoyPy = () => new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10);
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+const azar = (n = 16) => hex(crypto.getRandomValues(new Uint8Array(n)));
+const CAB = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex' };
+const json = (d, s = 200, h = {}) => new Response(JSON.stringify(d), { status: s, headers: { ...CAB, ...h } });
+const local = req => ['localhost', '127.0.0.1'].includes(new URL(req.url).hostname);
+
+async function firma(env, t, extra = '') {
+  if (!env.SECRETO || env.SECRETO.length < 32) throw new Fallo('El sitio todavía no está configurado.', 503);
+  const k = await crypto.subtle.importKey('raw', enc.encode(env.SECRETO + extra), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return hex(await crypto.subtle.sign('HMAC', k, enc.encode(t)));
+}
+const igual = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0 };
+const galleta = (req, n) => (req.headers.get('cookie') || '').split(/;\s*/).find(c => c.startsWith(n + '='))?.slice(n.length + 1) || '';
+const poner = (req, n, v, seg, ss) => `${n}=${v}; Path=/; Max-Age=${seg}; HttpOnly; SameSite=${ss}${local(req) ? '' : '; Secure'}`;
+
+/* Quién manda el reporte, sin cuenta: un código al azar firmado en una cookie, más un resumen irreversible de la conexión. */
+async function quien(req, env) {
+  const [id, f] = galleta(req, 'vecino').split('.'); let persona = null, nueva = null;
+  if (/^[0-9a-f]{32}$/.test(id || '') && f && igual(f, await firma(env, 'vecino:' + id))) persona = id;
+  if (!persona) { persona = azar(); nueva = poner(req, 'vecino', persona + '.' + await firma(env, 'vecino:' + persona), 31536000, 'Lax') }
+  let ip = req.headers.get('cf-connecting-ip') || 'local';
+  if (ip.includes(':')) { const [a, b = ''] = ip.split('::'), x = a.split(':'), y = b ? b.split(':') : []; ip = (ip.includes('::') ? [...x, ...Array(8 - x.length - y.length).fill('0'), ...y] : x).slice(0, 4).map(p => parseInt(p || '0', 16)).join(':') } // IPv6: una casa entera comparte /64
+  return { persona, red: (await firma(env, 'red:' + ip)).slice(0, 32), cab: nueva ? { 'set-cookie': nueva } : {} };
+}
+async function limite(env, clave, max, seg) {
+  const t = Math.floor(Date.now() / 1000);
+  const r = await env.DB.prepare('INSERT INTO limites VALUES(?1,1,?2) ON CONFLICT(clave) DO UPDATE SET n=CASE WHEN vence<?3 THEN 1 ELSE n+1 END, vence=CASE WHEN vence<?3 THEN ?2 ELSE vence END RETURNING n').bind(clave, t + seg, t).first();
+  if (r.n > max) throw new Fallo('Recibimos muchos envíos desde tu conexión. Probá más tarde.', 429);
+}
+async function humano(req, env, reto) {
+  if (local(req) && env.PRUEBAS === '1') return;
+  if (!env.TURNSTILE_SECRETO) throw new Fallo('El sitio todavía no está configurado.', 503);
+  if (typeof reto === 'string' && reto && reto.length < 3000) {
+    const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ secret: env.TURNSTILE_SECRETO, response: reto, remoteip: req.headers.get('cf-connecting-ip') || undefined }) });
+    const j = await r.json().catch(() => ({})); if (j.success === true && j.hostname === new URL(req.url).hostname) return;
+  }
+  throw new Fallo('No pudimos comprobar que sos una persona. Esperá el control y probá de nuevo.', 403);
+}
+async function cuerpo(req, max = 8192) {
+  if (!(req.headers.get('content-type') || '').startsWith('application/json')) throw new Fallo('Formato no válido.', 415);
+  const b = await leer(req, max); let d; try { d = JSON.parse(new TextDecoder().decode(b)) } catch { throw new Fallo('Formato no válido.') }
+  if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Fallo('Formato no válido.'); return d;
+}
+async function leer(req, max) { // corta apenas se pasa del máximo, aunque mientan en el tamaño declarado
+  if (+(req.headers.get('content-length') || 0) > max) throw new Fallo('El envío es demasiado grande.', 413);
+  const p = []; let n = 0; for await (const c of req.body || []) { n += c.length; if (n > max) throw new Fallo('El envío es demasiado grande.', 413); p.push(c) }
+  const o = new Uint8Array(n); let i = 0; for (const c of p) { o.set(c, i); i += c.length } return o;
+}
+const texto = (v, max, min = 0, que = 'texto') => { const s = typeof v === 'string' ? v.normalize('NFC').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]+/g, ' ').replace(/\s+/g, ' ').trim() : ''; if (s.length < min) throw new Fallo(`Completá ${que}.`); if (s.length > max) throw new Fallo(`Acortá ${que}.`); return s };
+const metros = (a, b) => Math.hypot((a.lat - b.lat) * 111320, (a.lon - b.lon) * 100800);
+
+/* Claves del equipo: "bianca:clave-larga, cristian:otra-clave". Quitar a alguien de la lista le cierra la sesión. */
+const equipo = env => Object.fromEntries(String(env.CLAVES_EQUIPO || '').split(/[,\n]/).map(x => x.trim()).filter(Boolean).map(x => { const i = x.indexOf(':'); return [x.slice(0, i).trim().toLowerCase(), x.slice(i + 1).trim()] }).filter(([n, c]) => /^[a-z0-9]{2,20}$/.test(n) && c.length >= 16));
+async function esEquipo(req, env) { // devuelve el nombre de quien entró, o null
+  const [v, n, f] = galleta(req, 'equipo').split('.'), E = equipo(env); if (!/^\d{10}$/.test(v || '') || !f || !Object.hasOwn(E, n) || +v <= Date.now() / 1000) return null;
+  return igual(f, await firma(env, 'equipo:' + v + n, E[n])) ? n : null;
+}
+const olvidar = req => { try { return caches.default.delete(new URL('/api/estado', req.url).href) } catch { } };
+
+async function estado(req, env, ctx) {
+  const cache = caches.default, llave = new Request(new URL('/api/estado', req.url).href), eq = galleta(req, 'equipo') ? await esEquipo(req, env) : null;
+  if (!eq) { const g = await cache.match(llave); if (g) return g }
+  const [n, c, r, f, a] = await env.DB.batch([
+    env.DB.prepare('SELECT fecha,nivel FROM niveles ORDER BY fecha DESC LIMIT 200'), env.DB.prepare('SELECT clave,valor FROM config'),
+    env.DB.prepare("SELECT id,tipo,cm,lat,lon,fecha,creado,estado,CASE WHEN revisado>=1 THEN comentario ELSE '' END comentario FROM reportes WHERE estado='confirmado' OR (estado='pendiente' AND creado>?) ORDER BY creado DESC LIMIT 1500").bind(hace(72)),
+    env.DB.prepare('SELECT id,reporte FROM fotos WHERE visible=1 ORDER BY creado DESC LIMIT 1500'),
+    env.DB.prepare("SELECT id,tipo,categoria,titulo,detalle,zona,nombre,telefono,lat,lon FROM avisos WHERE estado='aprobado' AND vence>? ORDER BY creado DESC LIMIT 400").bind(ahora())]);
+  const cfg = Object.fromEntries(c.results.map(x => [x.clave, JSON.parse(x.valor)])), por = {}; for (const x of f.results) (por[x.reporte] ??= []).push(x.id);
+  const s = env.TURNSTILE_SITIO, pend = eq ? (await env.DB.prepare("SELECT (SELECT COUNT(*) FROM reportes WHERE estado='pendiente' OR (estado='confirmado' AND revisado=0))+(SELECT COUNT(*) FROM avisos WHERE estado='pendiente') n").first()).n : 0;
+  const res = json({ niveles: Object.fromEntries(n.results.map(x => [x.fecha, x.nivel])), ruta: cfg.ruta, modelo: cfg.modelo, reportes: r.results.map(x => ({ ...x, fotos: por[x.id] || [] })), avisos: a.results, equipo: eq ? { nombre: eq, pendientes: pend } : undefined, turnstile: s && !s.startsWith('PEGAR') ? s : undefined }, 200, eq ? {} : { 'cache-control': 'public, max-age=30' });
+  if (!eq) ctx.waitUntil(cache.put(llave, res.clone())); return res;
+}
+
+async function reportar(req, env) {
+  const tipoC = req.headers.get('content-type') || ''; if (!tipoC.startsWith('multipart/form-data')) throw new Fallo('Formato no válido.', 415);
+  const q = await quien(req, env); await limite(env, 'r:' + q.red, 12, 3600); await limite(env, 'rd:' + q.persona, 25, 86400);
+  let form; const b = await leer(req, 3 * FOTO_MAX + 20000); try { form = await new Response(b, { headers: { 'content-type': tipoC } }).formData() } catch { throw new Fallo('Formato no válido.') }
+  let d; try { d = JSON.parse(form.get('datos')) } catch { } if (!d || typeof d !== 'object') throw new Fallo('Formato no válido.');
+  await humano(req, env, d.reto);
+  if (!Object.hasOwn(MOJA, d.tipo)) throw new Fallo('Elegí qué ves en el lugar.');
+  const { lat, lon } = d; if (typeof lat !== 'number' || typeof lon !== 'number' || !(lat > CAJA.la0 && lat < CAJA.la1 && lon > CAJA.lo0 && lon < CAJA.lo1)) throw new Fallo('Ese lugar queda fuera de la zona del mapa.');
+  const cm = d.cm == null ? null : d.cm; if (cm !== null && !(Number.isInteger(cm) && cm >= 0 && cm <= 600)) throw new Fallo('Escribí los centímetros, entre 0 y 600.');
+  const nota = texto(d.comentario, 160, 0, 'el comentario'), subidas = form.getAll('foto'); if (subidas.length > 3) throw new Fallo('Hasta 3 fotos por reporte.');
+  const limpias = []; for (const f of subidas) {
+    if (typeof f === 'string' || f.size > FOTO_MAX) throw new Fallo('Una foto es demasiado grande.', 413);
+    const j = limpiarJpeg(new Uint8Array(await f.arrayBuffer())); if (!j) throw new Fallo('Una foto no se pudo leer. Probá con otra.'); limpias.push(j);
+  }
+  if (limpias.length) await limite(env, 'fotos-del-dia', 1500, 86400); // techo general, para que nadie llene el depósito
+  const id = azar(8), t = ahora(), moja = MOJA[d.tipo], fotos = limpias.map(j => ({ id: azar(16), j })), revisado = nota || fotos.length ? 0 : 1;
+  for (const f of fotos) await env.FOTOS.put(f.id, f.j, { httpMetadata: { contentType: 'image/jpeg' } });
+  await env.DB.batch([env.DB.prepare('INSERT INTO reportes(id,tipo,moja,cm,lat,lon,fecha,creado,revisado,comentario,persona,red) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').bind(id, d.tipo, moja, cm, +lat.toFixed(6), +lon.toFixed(6), hoyPy(), t, revisado, nota, q.persona, q.red), ...fotos.map(f => env.DB.prepare('INSERT INTO fotos VALUES(?,?,0,?)').bind(f.id, id, t))]);
+  /* Dos personas distintas, desde conexiones distintas, a menos de 150 m en 48 h. Solo para "hay agua": dar por seca una zona lo decide el equipo. */
+  let est = 'pendiente'; if (moja) { const L = await parecidos(env, { id, lat, lon, moja, persona: q.persona, red: q.red }), malos = await rechazos(env, [q.persona, ...L.map(x => x.persona)]), B = L.filter(x => !malos.has(x.persona));
+    if (B.length && !malos.has(q.persona) && await cercaDeAgua(env, { lat, lon })) { est = 'confirmado'; await env.DB.batch([id, ...B.map(x => x.id)].map(i => env.DB.prepare("UPDATE reportes SET estado='confirmado' WHERE id=? AND estado='pendiente'").bind(i))) } }
+  await olvidar(req); return json({ id, estado: est }, 201, q.cab);
+}
+async function parecidos(env, p) {
+  const { results } = await env.DB.prepare("SELECT id,lat,lon,persona,red FROM reportes WHERE creado>? AND moja=? AND lat BETWEEN ? AND ? AND lon BETWEEN ? AND ? AND estado<>'rechazado' AND persona IS NOT NULL AND persona<>? AND red IS NOT NULL AND red<>? AND id<>? AND red NOT IN (SELECT red FROM reportes WHERE persona=? AND red IS NOT NULL) LIMIT 100").bind(hace(HORAS), p.moja, p.lat - .0014, p.lat + .0014, p.lon - .0016, p.lon + .0016, p.persona || '', p.red || '', p.id, p.persona || '').all(); // si alguien ya reportó desde esa misma conexión, no cuenta como otra persona
+  return results.filter(x => metros(x, p) < RADIO);
+}
+/* Freno contra bromas coordinadas: solo se confirma solo cerca de agua que ya verificó el equipo. Más lejos, lo decide el equipo. */
+async function cercaDeAgua(env, p) {
+  const { results } = await env.DB.prepare("SELECT lat,lon FROM reportes WHERE estado='confirmado' AND moja=1 AND revisado=2 AND lat BETWEEN ? AND ? AND lon BETWEEN ? AND ? LIMIT 200").bind(p.lat - .0055, p.lat + .0055, p.lon - .006, p.lon + .006).all();
+  return results.some(x => metros(x, p) < CERCA);
+}
+async function rechazos(env, L) { // quien ya tuvo 2 reportes rechazados en la semana deja de sumar confirmaciones
+  const u = [...new Set(L)]; const { results } = await env.DB.prepare(`SELECT persona FROM reportes WHERE estado='rechazado' AND creado>? AND persona IN (${u.map(() => '?')}) GROUP BY persona HAVING COUNT(*)>=2`).bind(hace(168), ...u).all(); return new Set(results.map(x => x.persona));
+}
+
+async function avisar(req, env) {
+  const d = await cuerpo(req), q = await quien(req, env); await limite(env, 'a:' + q.red, 6, 86400); await humano(req, env, d.reto);
+  if (!TIPOS.includes(d.tipo)) throw new Fallo('Elegí el tipo de aviso.');
+  const a = { categoria: texto(d.categoria, 40, 2, 'la categoría'), titulo: texto(d.titulo, 80, 3, 'el título'), detalle: texto(d.detalle, 400, 5, 'el detalle'), zona: texto(d.zona, 60, 2, 'la zona'), nombre: texto(d.nombre, 60, 2, 'el nombre'), telefono: texto(d.telefono, 20, d.tipo === 'lugar' ? 0 : 6, 'el teléfono') };
+  if (d.tipo === 'lugar' && !LUGARES.includes(a.categoria)) throw new Fallo('Elegí qué tipo de lugar es.');
+  const conLugar = d.tipo === 'lugar' && d.lat != null, { lat, lon } = d; if (conLugar && !(typeof lat === 'number' && typeof lon === 'number' && lat > CAJA.la0 && lat < CAJA.la1 && lon > CAJA.lo0 && lon < CAJA.lo1)) throw new Fallo('Ese lugar queda fuera de la zona del mapa.');
+  const n = a.telefono.replace(/\D/g, ''); if (a.telefono && (!/^\+?[\d\s()-]+$/.test(a.telefono) || n.length < 8 || n.length > 13)) throw new Fallo('Revisá el teléfono: por ejemplo, 0981 123 456.');
+  const todo = Object.values(a).slice(0, 5).join(' '); if (/https?:|www\.|\b[a-z0-9-]+\.(com|net|org|info|py|ly|me)\b/i.test(todo)) throw new Fallo('No se pueden publicar enlaces. Dejá tu teléfono.');
+  if (d.tipo !== 'servicio' && /(\d[\s.-]?){9,}|cuenta (bancaria|corriente|de ahorro)|caja de ahorro|\bgiros?\b|tigo money|billetera|transferencia|\bSIPAP\b/i.test(todo)) throw new Fallo('No se publican cuentas, giros ni pedidos de plata.');
+  const id = azar(8); await env.DB.prepare('INSERT INTO avisos(id,tipo,categoria,titulo,detalle,zona,nombre,telefono,creado,persona,red,lat,lon) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(id, d.tipo, a.categoria, a.titulo, a.detalle, a.zona, a.nombre, a.telefono, ahora(), q.persona, q.red, conLugar ? lat : null, conLugar ? lon : null).run();
+  return json({ id }, 201, q.cab);
+}
+async function denunciar(req, env) {
+  const { id } = await cuerpo(req), q = await quien(req, env); await limite(env, 'd:' + q.red, 15, 86400);
+  const a = await env.DB.prepare("SELECT id FROM avisos WHERE id=? AND estado='aprobado'").bind(String(id)).first(); if (!a) throw new Fallo('Ese aviso ya no está.', 404);
+  await env.DB.prepare('INSERT OR IGNORE INTO denuncias VALUES(?,?,?)').bind(a.id, q.red, ahora()).run();
+  const { n } = await env.DB.prepare('SELECT COUNT(*) n FROM denuncias WHERE aviso=?').bind(a.id).first(); if (n >= 3) { await env.DB.prepare("UPDATE avisos SET estado='pendiente' WHERE id=?").bind(a.id).run(); await olvidar(req) }
+  return json({ ok: 1 }, 200, q.cab);
+}
+async function borrar(req, env) {
+  const { id } = await cuerpo(req), q = await quien(req, env); const r = await env.DB.prepare('DELETE FROM avisos WHERE id=? AND persona=?').bind(String(id), q.persona).run();
+  if (!r.meta.changes) throw new Fallo('Solo se puede borrar desde el teléfono que lo publicó.', 403); await olvidar(req); return json({ ok: 1 });
+}
+async function verFoto(req, env, id) {
+  const f = /^[0-9a-f]{32}$/.test(id) ? await env.DB.prepare('SELECT visible FROM fotos WHERE id=?').bind(id).first() : null; if (!f || (!f.visible && !await esEquipo(req, env))) return new Response('No encontrada', { status: 404 });
+  const o = await env.FOTOS.get(id); if (!o) return new Response('No encontrada', { status: 404 });
+  return new Response(o.body, { headers: { 'content-type': 'image/jpeg', 'content-disposition': 'inline; filename="foto.jpg"', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox", 'cross-origin-resource-policy': 'same-origin', 'x-robots-tag': 'noindex', 'cache-control': f.visible ? 'public, max-age=3600' : 'no-store' } });
+}
+
+/* ---- equipo ---- */
+async function entrar(req, env) {
+  const { clave } = await cuerpo(req), q = await quien(req, env); await limite(env, 'e:' + q.red, 6, 900);
+  const E = equipo(env); if (!Object.keys(E).length) throw new Fallo('Falta configurar las claves del equipo, de 16 caracteres o más.', 503);
+  let quienEs = null; if (typeof clave === 'string') { const c = await firma(env, 'c:' + clave); for (const n in E) if (igual(c, await firma(env, 'c:' + E[n]))) quienEs = n }
+  if (!quienEs) throw new Fallo('La clave no coincide.', 401);
+  const v = String(Math.floor(Date.now() / 1000) + 43200); return json({ nombre: quienEs }, 200, { 'set-cookie': poner(req, 'equipo', v + '.' + quienEs + '.' + await firma(env, 'equipo:' + v + quienEs, E[quienEs]), 43200, 'Strict') });
+}
+async function cola(env) {
+  const { results: R } = await env.DB.prepare("SELECT id,tipo,moja,cm,lat,lon,creado,estado,comentario,persona,red FROM reportes WHERE estado='pendiente' OR (estado='confirmado' AND revisado=0) ORDER BY creado LIMIT 60").all();
+  const { results: A } = await env.DB.prepare("SELECT a.id,tipo,categoria,titulo,detalle,zona,nombre,telefono,lat,lon,a.creado,(SELECT COUNT(*) FROM denuncias WHERE aviso=a.id) denuncias FROM avisos a WHERE estado='pendiente' ORDER BY a.creado LIMIT 60").all();
+  const reportes = []; for (const r of R) { const { results: f } = await env.DB.prepare('SELECT id FROM fotos WHERE reporte=?').bind(r.id).all(), p = await parecidos(env, r); const { persona, red, ...v } = r; reportes.push({ ...v, fotos: f.map(x => x.id), parecidos: new Set(p.map(x => x.persona)).size }) }
+  return json({ reportes, avisos: A });
+}
+const salir = req => json({ ok: 1 }, 200, { 'set-cookie': poner(req, 'equipo', '', 0, 'Strict') });
+async function publicado(env) {
+  const [r, a] = await env.DB.batch([env.DB.prepare("SELECT r.id,tipo,cm,lat,lon,r.creado,comentario,por,(SELECT COUNT(*) FROM fotos f WHERE f.reporte=r.id) nfotos FROM reportes r WHERE estado='confirmado' ORDER BY r.creado DESC LIMIT 200"), env.DB.prepare("SELECT id,tipo,categoria,titulo,detalle,zona,nombre,telefono,creado,vence,por FROM avisos WHERE estado='aprobado' AND vence>? ORDER BY creado DESC LIMIT 200").bind(ahora())]);
+  return json({ reportes: r.results, avisos: a.results });
+}
+async function decidir(req, env, yo) {
+  const { clase, id, accion } = await cuerpo(req); if (!['aprobar', 'rechazar', 'sinfoto'].includes(accion) || typeof id !== 'string') throw new Fallo('Acción no válida.');
+  if (clase === 'aviso') await env.DB.batch(accion === 'aprobar' ? [env.DB.prepare("UPDATE avisos SET estado='aprobado',vence=COALESCE(vence,?),por=? WHERE id=?").bind(hace(-24 * DIAS_AVISO), yo, id), env.DB.prepare('DELETE FROM denuncias WHERE aviso=?').bind(id)] : [env.DB.prepare("UPDATE avisos SET estado='rechazado',por=? WHERE id=?").bind(yo, id)]);
+  else if (clase === 'reporte') {
+    if (accion === 'aprobar') await env.DB.batch([env.DB.prepare("UPDATE reportes SET estado='confirmado',revisado=2,por=? WHERE id=?").bind(yo, id), env.DB.prepare('UPDATE fotos SET visible=1 WHERE reporte=?').bind(id)]);
+    else { const { results: f } = await env.DB.prepare('SELECT id FROM fotos WHERE reporte=?').bind(id).all(); if (f.length) await env.FOTOS.delete(f.map(x => x.id)); await env.DB.batch([env.DB.prepare('DELETE FROM fotos WHERE reporte=?').bind(id), env.DB.prepare("UPDATE reportes SET estado=?,revisado=2,comentario='',por=? WHERE id=?").bind(accion === 'rechazar' ? 'rechazado' : 'confirmado', yo, id)]) }
+  } else throw new Fallo('Acción no válida.');
+  await olvidar(req); return json({ ok: 1 });
+}
+async function nivel(req, env) {
+  const { fecha, nivel: n } = await cuerpo(req); if (!/^\d{4}-\d\d-\d\d$/.test(fecha) || fecha > hoyPy() || typeof n !== 'number' || !(n >= -3 && n <= 13)) throw new Fallo('Revisá la fecha y el nivel.');
+  await env.DB.prepare("INSERT INTO niveles VALUES(?,?,'equipo') ON CONFLICT(fecha) DO UPDATE SET nivel=excluded.nivel,origen='equipo'").bind(fecha, n).run(); await olvidar(req); return json({ ok: 1 });
+}
+async function ruta(req, env) {
+  const { estado: e } = await cuerpo(req); if (!['costados', 'agua', 'libre', 'sd'].includes(e)) throw new Fallo('Estado no válido.');
+  await env.DB.prepare("INSERT INTO config VALUES('ruta',?) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor").bind(JSON.stringify({ estado: e, fecha: hoyPy() })).run(); await olvidar(req); return json({ ok: 1 });
+}
+async function limpiar(env) {
+  await env.DB.batch([env.DB.prepare('UPDATE reportes SET red=NULL WHERE creado<? AND red IS NOT NULL').bind(hace(168)), env.DB.prepare('UPDATE avisos SET red=NULL WHERE creado<? AND red IS NOT NULL').bind(hace(168)), env.DB.prepare('DELETE FROM denuncias WHERE creado<?').bind(hace(168)), env.DB.prepare('DELETE FROM limites WHERE vence<?').bind(Math.floor(Date.now() / 1000)),
+    env.DB.prepare("DELETE FROM reportes WHERE estado='rechazado' AND creado<?").bind(hace(720)), env.DB.prepare("DELETE FROM avisos WHERE (vence IS NOT NULL AND vence<?) OR (estado='rechazado' AND creado<?)").bind(hace(168), hace(168))]);
+}
+
+export default {
+  async fetch(req, env, ctx) {
+    const u = new URL(req.url), p = u.pathname;
+    try {
+      if (req.method === 'GET') {
+        if (p === '/api/estado') return await estado(req, env, ctx);
+        if (p.startsWith('/foto/')) return await verFoto(req, env, p.slice(6));
+        if (p === '/api/equipo/cola') { if (!await esEquipo(req, env)) throw new Fallo('Entrá con la clave del equipo.', 401); return await cola(env) }
+        if (p === '/api/equipo/publicado') { if (!await esEquipo(req, env)) throw new Fallo('Entrá con la clave del equipo.', 401); return await publicado(env) }
+      } else if (req.method === 'POST') {
+        if (req.headers.get('origin') !== u.origin) throw new Fallo('Pedido no permitido.', 403); // nada desde otras páginas
+        const pub = { '/api/reportes': reportar, '/api/avisos': avisar, '/api/avisos/denunciar': denunciar, '/api/avisos/borrar': borrar, '/api/equipo/entrar': entrar }[p]; if (pub) return await pub(req, env);
+        const eq = { '/api/equipo/decidir': decidir, '/api/equipo/nivel': nivel, '/api/equipo/ruta': ruta, '/api/equipo/salir': salir }[p]; if (eq) { const yo = await esEquipo(req, env); if (!yo) throw new Fallo('Entrá con la clave del equipo.', 401); return await eq(req, env, yo) }
+      }
+      throw new Fallo('No encontrado.', 404);
+    } catch (e) { if (e instanceof Fallo) return json({ error: e.message }, e.s); console.error(e); return json({ error: 'Algo falló de nuestro lado. Probá de nuevo en un minuto.' }, 500) }
+  },
+  async scheduled(ev, env, ctx) { ctx.waitUntil((async () => { console.log(JSON.stringify(await actualizar(env, BASE))); await limpiar(env) })()) },
+};

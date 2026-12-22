@@ -1,0 +1,14 @@
+{
+  "name": "villa-hayes-y-el-rio",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*", "/foto/*"] },
+  // Pegá acá el database_id que te muestra "npx wrangler d1 create villahayes"
+  "d1_databases": [{ "binding": "DB", "database_name": "villahayes", "database_id": "PEGAR-ID", "migrations_dir": "migraciones" }],
+  "r2_buckets": [{ "binding": "FOTOS", "bucket_name": "villahayes-fotos" }],
+  // Todos los días a las 7:20, 9:20 y 13:20 de Paraguay
+  "triggers": { "crons": ["20 10,12,16 * * *"] },
+  // La clave de sitio de Turnstile es pública. Las tres secretas van con "npx wrangler secret put"
+  "vars": { "TURNSTILE_SITIO": "PEGAR-CLAVE-DE-SITIO" },
+  "observability": { "enabled": true }
+}
