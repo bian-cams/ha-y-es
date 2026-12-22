@@ -4,7 +4,7 @@ const fallo=async r=>{let m='';try{m=(await r.json()).error}catch{}throw new Err
 const pedir=async(u,o)=>{let r;try{r=await fetch(u,{credentials:'same-origin',...o})}catch{throw new Error('Sin conexión. Lo que escribiste sigue acá.')}if(!r.ok)await fallo(r);return r.json()};
 const js=(u,d,m='POST')=>pedir(u,{method:m,headers:{'content-type':'application/json'},body:JSON.stringify(d)});
 const publico={previa:false,
- estado:()=>pedir('/api/estado'),escuchar:null,foto:id=>'/foto/'+encodeURIComponent(id),
+ estado:()=>pedir('/api/estado',{cache:'no-store'}),escuchar:null,foto:id=>'/foto/'+encodeURIComponent(id),
  reportar:(d,fotos)=>{const f=new FormData();f.append('datos',JSON.stringify(d));fotos.forEach((b,i)=>f.append('foto',b,i+'.jpg'));return pedir('/api/reportes',{method:'POST',body:f})},
  avisar:d=>js('/api/avisos',d),denunciar:id=>js('/api/avisos/denunciar',{id}),borrar:id=>js('/api/avisos/borrar',{id}),
  entrar:clave=>js('/api/equipo/entrar',{clave}),cola:()=>pedir('/api/equipo/cola'),publicado:()=>pedir('/api/equipo/publicado'),salir:()=>js('/api/equipo/salir',{}),decidir:d=>js('/api/equipo/decidir',d),nivel:d=>js('/api/equipo/nivel',d),ruta:d=>js('/api/equipo/ruta',d)};
