@@ -1,1 +1,1 @@
-{"name":"villa-hayes-y-el-rio","private":true,"type":"module","scripts":{"dev":"wrangler dev","base-local":"wrangler d1 migrations apply villahayes --local","deploy":"wrangler deploy","test":"node --test test/unidades.test.js"},"devDependencies":{"wrangler":"^4"}}
+{"name":"inundaciones-villa-hayes","private":true,"type":"module","scripts":{"dev":"wrangler dev","base-local":"wrangler d1 migrations apply villahayes --local","deploy":"wrangler deploy","test":"node --test test/unidades.test.js"},"devDependencies":{"wrangler":"^4"}}

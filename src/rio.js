@@ -36,7 +36,7 @@ export async function actualizar(env, base) {
   try {
     const u = await env.DB.prepare('SELECT fecha,nivel FROM niveles ORDER BY fecha DESC LIMIT 1').first();
     const ultimo = !u || base.ultimo.fecha > u.fecha ? base.ultimo : u;
-    const h = await fetch(DMH, { headers: { 'user-agent': 'VillaHayesYElRio/1.0 (sitio vecinal)' }, signal: AbortSignal.timeout(15000) });
+    const h = await fetch(DMH, { headers: { 'user-agent': 'InundacionesVillaHayes/1.0 (sitio vecinal)' }, signal: AbortSignal.timeout(15000) });
     const n = h.ok ? leerDMH(await h.text()) : null;
     if (creible(n, ultimo)) { await env.DB.prepare("INSERT INTO niveles VALUES(?,?,'dmh') ON CONFLICT(fecha) DO NOTHING").bind(n.fecha, n.nivel).run(); r.nivel = n }
     else r.nivel = n ? 'sin cambio o no creíble' : 'no se pudo leer (' + h.status + ')';

@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Villa Hayes y el río</title>
+<title>Inundaciones Villa Hayes</title>
 <meta name="claude:search" content="Mapa de la crecida del río Paraguay en Villa Hayes, Paraguay. Se mueve una barra con el nivel del río y el mapa muestra qué zonas se inundan o se secan. Los vecinos reportan agua con fotos, publican servicios, albergues y centros de donaciones. Mapa de inundación, pronóstico, Remansito.">
 <meta name="description" content="Mapa vecinal de la crecida del río en Villa Hayes: qué zonas tienen agua, cuáles siguen, servicios y lugares donde ayudar.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d1f27'/%3E%3Cpath d='M4 13q4-5 8 0t8 0 8 0M4 21q4-5 8 0t8 0 8 0' fill='none' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
 <link rel="stylesheet" href="estilos.css"></head><body>
 <div id="map" tabindex="0" role="application" aria-label="Mapa del agua en Villa Hayes. Con las flechas se mueve, con más y menos se acerca o aleja."><canvas></canvas><canvas></canvas><div id="pins"></div></div>
-<header><h1 class="tab">Villa Hayes y el río</h1><nav class="tab" aria-label="Secciones"><a href="#mapa">Mapa</a><a href="#barrios">Barrios</a><a href="#pronostico">Pronóstico</a><a href="#servicios">Servicios</a><a href="#ayudar">Ayudar</a><a href="#equipo" id="n-eq" hidden>Equipo</a></nav></header>
+<header><h1 class="tab">Inundaciones Villa Hayes</h1><nav class="tab" aria-label="Secciones"><a href="#mapa">Mapa</a><a href="#barrios">Barrios</a><a href="#pronostico">Pronóstico</a><a href="#servicios">Servicios</a><a href="#ayudar">Ayudar</a><a href="#equipo" id="n-eq" hidden>Equipo</a></nav></header>
 <section id="panel" class="tab" aria-label="Nivel del río"><button id="pleg" aria-expanded="true" aria-label="Plegar o abrir el panel"><i>Plegar</i></button><p class="tit mut">Río Paraguay en Asunción</p><div id="cab"><b class="big" id="simV"></b><p id="simQ" aria-live="polite"></p></div>
 <div id="dias" role="group" aria-label="Elegir un día"></div><div class="ejes"><span id="e0"></span><span id="e1"></span><span id="e2"></span></div><div id="key"></div>
 <button id="mas" class="pri">Reportar lo que veo</button><p id="ruta" class="solo"></p><p class="avi solo">Estimación vecinal, con 1 a 2 m de error en el terreno. No es una alerta oficial. Emergencias: 911. <a href="#acerca">Cómo se calcula</a></p></section>
