@@ -110,13 +110,13 @@ async function reportar(req, env) {
     if (typeof f === 'string' || f.size > FOTO_MAX) throw new Fallo('Una foto es demasiado grande.', 413);
     const j = limpiarJpeg(new Uint8Array(await f.arrayBuffer())); if (!j) throw new Fallo('Una foto no se pudo leer. Probá con otra.'); limpias.push(j);
   }
-  if (limpias.length) await limite(env, 'fotos-del-dia', 1500, 86400); // techo general, para que nadie llene el depósito
+  if (limpias.length) await limite(env, 'fotos-del-dia', 300, 86400); // techo general, para que nadie llene el depósito
   const id = azar(8), t = ahora(), moja = MOJA[d.tipo], fotos = limpias.map(j => ({ id: azar(16), j })), revisado = nota || fotos.length ? 0 : 1;
-  for (const f of fotos) await env.FOTOS.put(f.id, f.j, { httpMetadata: { contentType: 'image/jpeg' } });
+  for (const f of fotos) await env.FOTOS.put(f.id, f.j);
   await env.DB.batch([env.DB.prepare('INSERT INTO reportes(id,tipo,moja,cm,lat,lon,fecha,creado,revisado,comentario,persona,red) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').bind(id, d.tipo, moja, cm, +lat.toFixed(6), +lon.toFixed(6), hoyPy(), t, revisado, nota, q.persona, q.red), ...fotos.map(f => env.DB.prepare('INSERT INTO fotos VALUES(?,?,0,?)').bind(f.id, id, t))]);
   /* Dos personas distintas, desde conexiones distintas, a menos de 150 m en 48 h. Solo para "hay agua": dar por seca una zona lo decide el equipo. */
   let est = 'pendiente'; if (moja) { const L = await parecidos(env, { id, lat, lon, moja, persona: q.persona, red: q.red }), malos = await rechazos(env, [q.persona, ...L.map(x => x.persona)]), B = L.filter(x => !malos.has(x.persona));
-    if (B.length && !malos.has(q.persona) && await cercaDeAgua(env, { lat, lon })) { est = 'confirmado'; await env.DB.batch([id, ...B.map(x => x.id)].map(i => env.DB.prepare("UPDATE reportes SET estado='confirmado' WHERE id=? AND estado='pendiente'").bind(i))) } }
+    if (B.length && !malos.has(q.persona) && await cercaDeAgua(env, { lat, lon })) { est = 'confirmado'; await env.DB.prepare("UPDATE reportes SET estado='confirmado' WHERE estado='pendiente' AND id IN (SELECT value FROM json_each(?))").bind(JSON.stringify([id, ...B.map(x => x.id)])).run() } }
   await olvidar(req); return json({ id, estado: est }, 201, q.cab);
 }
 async function parecidos(env, p) {
@@ -157,8 +157,8 @@ async function borrar(req, env) {
 }
 async function verFoto(req, env, id) {
   const f = /^[0-9a-f]{32}$/.test(id) ? await env.DB.prepare('SELECT visible FROM fotos WHERE id=?').bind(id).first() : null; if (!f || (!f.visible && !await esEquipo(req, env))) return new Response('No encontrada', { status: 404 });
-  const o = await env.FOTOS.get(id); if (!o) return new Response('No encontrada', { status: 404 });
-  return new Response(o.body, { headers: { 'content-type': 'image/jpeg', 'content-disposition': 'inline; filename="foto.jpg"', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox", 'cross-origin-resource-policy': 'same-origin', 'x-robots-tag': 'noindex', 'cache-control': f.visible ? 'public, max-age=3600' : 'no-store' } });
+  const o = await env.FOTOS.get(id, 'stream'); if (!o) return new Response('No encontrada', { status: 404 });
+  return new Response(o, { headers: { 'content-type': 'image/jpeg', 'content-disposition': 'inline; filename="foto.jpg"', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox", 'cross-origin-resource-policy': 'same-origin', 'x-robots-tag': 'noindex', 'cache-control': f.visible ? 'public, max-age=3600' : 'no-store' } });
 }
 
 /* ---- equipo ---- */
@@ -170,9 +170,10 @@ async function entrar(req, env) {
   const v = String(Math.floor(Date.now() / 1000) + 43200); return json({ nombre: quienEs }, 200, { 'set-cookie': poner(req, 'equipo', v + '.' + quienEs + '.' + await firma(env, 'equipo:' + v + quienEs, E[quienEs]), 43200, 'Strict') });
 }
 async function cola(env) {
-  const { results: R } = await env.DB.prepare("SELECT id,tipo,moja,cm,lat,lon,creado,estado,comentario,persona,red FROM reportes WHERE estado='pendiente' OR (estado='confirmado' AND revisado=0) ORDER BY creado LIMIT 60").all();
+  const { results: R } = await env.DB.prepare("SELECT id,tipo,moja,cm,lat,lon,creado,estado,comentario,persona,red FROM reportes WHERE estado='pendiente' OR (estado='confirmado' AND revisado=0) ORDER BY creado LIMIT 20").all(); // el plan gratis permite 50 consultas por pedido
   const { results: A } = await env.DB.prepare("SELECT a.id,tipo,categoria,titulo,detalle,zona,nombre,telefono,lat,lon,a.creado,(SELECT COUNT(*) FROM denuncias WHERE aviso=a.id) denuncias FROM avisos a WHERE estado='pendiente' ORDER BY a.creado LIMIT 60").all();
-  const reportes = []; for (const r of R) { const { results: f } = await env.DB.prepare('SELECT id FROM fotos WHERE reporte=?').bind(r.id).all(), p = await parecidos(env, r); const { persona, red, ...v } = r; reportes.push({ ...v, fotos: f.map(x => x.id), parecidos: new Set(p.map(x => x.persona)).size }) }
+  const { results: F } = await env.DB.prepare('SELECT id,reporte FROM fotos WHERE reporte IN (SELECT value FROM json_each(?))').bind(JSON.stringify(R.map(x => x.id))).all();
+  const reportes = []; for (const r of R) { const f = F.filter(x => x.reporte === r.id), p = await parecidos(env, r); const { persona, red, ...v } = r; reportes.push({ ...v, fotos: f.map(x => x.id), parecidos: new Set(p.map(x => x.persona)).size }) }
   return json({ reportes, avisos: A });
 }
 const salir = req => json({ ok: 1 }, 200, { 'set-cookie': poner(req, 'equipo', '', 0, 'Strict') });
@@ -185,7 +186,7 @@ async function decidir(req, env, yo) {
   if (clase === 'aviso') await env.DB.batch(accion === 'aprobar' ? [env.DB.prepare("UPDATE avisos SET estado='aprobado',vence=COALESCE(vence,?),por=? WHERE id=?").bind(hace(-24 * DIAS_AVISO), yo, id), env.DB.prepare('DELETE FROM denuncias WHERE aviso=?').bind(id)] : [env.DB.prepare("UPDATE avisos SET estado='rechazado',por=? WHERE id=?").bind(yo, id)]);
   else if (clase === 'reporte') {
     if (accion === 'aprobar') await env.DB.batch([env.DB.prepare("UPDATE reportes SET estado='confirmado',revisado=2,por=? WHERE id=?").bind(yo, id), env.DB.prepare('UPDATE fotos SET visible=1 WHERE reporte=?').bind(id)]);
-    else { const { results: f } = await env.DB.prepare('SELECT id FROM fotos WHERE reporte=?').bind(id).all(); if (f.length) await env.FOTOS.delete(f.map(x => x.id)); await env.DB.batch([env.DB.prepare('DELETE FROM fotos WHERE reporte=?').bind(id), env.DB.prepare("UPDATE reportes SET estado=?,revisado=2,comentario='',por=? WHERE id=?").bind(accion === 'rechazar' ? 'rechazado' : 'confirmado', yo, id)]) }
+    else { const { results: f } = await env.DB.prepare('SELECT id FROM fotos WHERE reporte=?').bind(id).all(); await Promise.all(f.map(x => env.FOTOS.delete(x.id))); await env.DB.batch([env.DB.prepare('DELETE FROM fotos WHERE reporte=?').bind(id), env.DB.prepare("UPDATE reportes SET estado=?,revisado=2,comentario='',por=? WHERE id=?").bind(accion === 'rechazar' ? 'rechazado' : 'confirmado', yo, id)]) }
   } else throw new Fallo('Acción no válida.');
   await olvidar(req); return json({ ok: 1 });
 }

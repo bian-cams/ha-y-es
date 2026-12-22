@@ -2,7 +2,7 @@
 
 Mapa vecinal de la crecida del río Paraguay en Villa Hayes: zonas con agua, estimación a 7 días, reportes con fotos, servicios y lugares donde ayudar.
 
-Todo corre en una cuenta de Cloudflare: página, base de datos (D1), fotos (R2), control de robots (Turnstile) y tareas diarias.
+Todo corre en una cuenta de Cloudflare: página, base de datos (D1), fotos (KV), control de robots (Turnstile) y tareas diarias.
 
 ## Probar en tu computadora
 
@@ -14,14 +14,15 @@ npm run dev
 
 Abrí http://localhost:8787. La entrada del equipo está en http://localhost:8787/equipo.
 
-## Subirlo por primera vez
+## Subirlo en otra cuenta
+
+`wrangler.jsonc` ya apunta a la base y al depósito de fotos del sitio actual. Para montarlo en otra cuenta de Cloudflare:
 
 1. Iniciá sesión: `npx wrangler login`
-2. Creá la base: `npx wrangler d1 create villahayes`. Copiá el `database_id` en `wrangler.jsonc`.
-3. Creá el depósito de fotos: `npx wrangler r2 bucket create villahayes-fotos`. R2 hay que activarlo antes en el panel.
-4. En el panel de Cloudflare, creá un widget de Turnstile para tu dominio. La clave de sitio va en `wrangler.jsonc`, en `TURNSTILE_SITIO`.
-5. Subí el sitio: `npm run deploy`. Las tablas y los puntos iniciales se crean solos en la primera visita.
-6. Cargá los dos secretos. Cada comando te pide el valor:
+2. Creá la base (`npx wrangler d1 create villahayes`) y el depósito de fotos (`npx wrangler kv namespace create FOTOS`), y copiá los dos identificadores en `wrangler.jsonc`.
+3. Creá un widget de Turnstile para tu dominio y poné su clave de sitio en `TURNSTILE_SITIO`.
+4. Subí el sitio: `npm run deploy`. Las tablas y los puntos iniciales se crean solos en la primera visita.
+5. Cargá los dos secretos:
 
 ```
 npx wrangler secret put CLAVES_EQUIPO
@@ -50,6 +51,7 @@ Se entra en `/equipo` con la clave propia. La sesión dura 12 horas. Para sacar 
 
 ## Límites conocidos
 
+- El plan gratis de fotos guarda hasta 1 GB. El sitio acepta como máximo 300 fotos por día.
 - La lectura automática del nivel (DMH) y del caudal (GloFAS) no se probó con las páginas reales. Mirá el registro el primer día y cargá el nivel a mano si falta.
 - La cookie y la conexión dificultan que alguien se haga pasar por dos personas, pero no lo impiden del todo.
 - El relieve puede errar 1 o 2 m. No es una alerta oficial.
