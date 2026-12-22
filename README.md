@@ -9,7 +9,6 @@ Todo corre en una cuenta de Cloudflare: página, base de datos (D1), fotos (R2),
 ```
 npm install
 cp .dev.vars.example .dev.vars
-npm run base-local
 npm run dev
 ```
 
@@ -21,19 +20,16 @@ Abrí http://localhost:8787. La entrada del equipo está en http://localhost:878
 2. Creá la base: `npx wrangler d1 create villahayes`. Copiá el `database_id` en `wrangler.jsonc`.
 3. Creá el depósito de fotos: `npx wrangler r2 bucket create villahayes-fotos`. R2 hay que activarlo antes en el panel.
 4. En el panel de Cloudflare, creá un widget de Turnstile para tu dominio. La clave de sitio va en `wrangler.jsonc`, en `TURNSTILE_SITIO`.
-5. Cargá las tablas y los puntos iniciales: `npx wrangler d1 migrations apply villahayes --remote`
-6. Subí el sitio: `npm run deploy`
-7. Cargá los tres secretos. Cada comando te pide el valor:
+5. Subí el sitio: `npm run deploy`. Las tablas y los puntos iniciales se crean solos en la primera visita.
+6. Cargá los dos secretos. Cada comando te pide el valor:
 
 ```
-npx wrangler secret put SECRETO
 npx wrangler secret put CLAVES_EQUIPO
 npx wrangler secret put TURNSTILE_SECRETO
 ```
 
-Hasta que estén los tres, el mapa se ve pero nadie puede enviar nada.
+Hasta que estén los dos, el mapa se ve pero nadie puede enviar nada.
 
-- `SECRETO`: texto al azar de 32 caracteres o más.
 - `CLAVES_EQUIPO`: una por persona, de 16 caracteres o más: `bianca:clave, cristian:otra-clave`. El nombre va en minúsculas, sin espacios ni tildes. La clave no puede tener comas.
 
 ## Que se actualice solo desde GitHub

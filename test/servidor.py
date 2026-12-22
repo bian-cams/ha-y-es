@@ -1,4 +1,4 @@
-"""Prueba el servidor local. Borrá .wrangler/state, corré "npm run base-local" y "npm run dev", y después python3 test/servidor.py"""
+"""Prueba el servidor local. Borrá .wrangler/state, corré "npm run dev", y después python3 test/servidor.py"""
 import json, sys, urllib.request, urllib.error, uuid, os
 B='http://localhost:8787'; O=urllib.request.build_opener(urllib.request.ProxyHandler({})); ok=mal=0
 def ir(m,p,d=None,ip='1.1.1.1',ck='',ct='application/json',org=B):

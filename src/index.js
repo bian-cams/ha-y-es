@@ -1,6 +1,8 @@
 import { limpiarJpeg } from './jpeg.js';
 import { actualizar } from './rio.js';
 import { BASE } from './base.js';
+import TABLAS from '../migraciones/0001_inicio.sql';
+import PUNTOS from '../migraciones/0002_puntos.sql';
 
 const MOJA = { hay: 1, llego: 1, prof: 1, seco: 0, falta: 0, bajo: 0 };
 const TIPOS = ['servicio', 'lugar'], LUGARES = ['Albergue', 'Centro de donaciones', 'Olla popular'];
@@ -16,9 +18,20 @@ const CAB = { 'content-type': 'application/json; charset=utf-8', 'cache-control'
 const json = (d, s = 200, h = {}) => new Response(JSON.stringify(d), { status: s, headers: { ...CAB, ...h } });
 const local = req => ['localhost', '127.0.0.1'].includes(new URL(req.url).hostname);
 
+/* La primera vez que alguien abre el sitio se crean solas las tablas, los puntos iniciales y el secreto que firma las cookies. */
+let listo = null, SECRETO = '';
+const preparar = env => listo ??= (async () => {
+  const lee = () => env.DB.prepare("SELECT valor FROM config WHERE clave='secreto'").first(); let f = null;
+  try { f = await lee() } catch {
+    const sql = (TABLAS + '\n' + PUNTOS).replace(/^--.*$/gm, '').split(/;\s*(?:\n|$)/).map(x => x.trim()).filter(Boolean);
+    try { await env.DB.batch(sql.map(x => env.DB.prepare(x))) } catch (e) { console.warn('otra visita ya creó las tablas', e.message) }
+  }
+  if (!f) { await env.DB.prepare("INSERT OR IGNORE INTO config VALUES('secreto',?)").bind(azar(32)).run(); f = await lee() }
+  SECRETO = f.valor;
+})().catch(e => { listo = null; throw e });
+
 async function firma(env, t, extra = '') {
-  if (!env.SECRETO || env.SECRETO.length < 32) throw new Fallo('El sitio todavía no está configurado.', 503);
-  const k = await crypto.subtle.importKey('raw', enc.encode(env.SECRETO + extra), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const k = await crypto.subtle.importKey('raw', enc.encode(SECRETO + extra), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return hex(await crypto.subtle.sign('HMAC', k, enc.encode(t)));
 }
 const igual = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0 };
@@ -73,7 +86,7 @@ async function estado(req, env, ctx) {
   const cache = caches.default, llave = new Request(new URL('/api/estado', req.url).href), eq = galleta(req, 'equipo') ? await esEquipo(req, env) : null;
   if (!eq) { const g = await cache.match(llave); if (g) return g }
   const [n, c, r, f, a] = await env.DB.batch([
-    env.DB.prepare('SELECT fecha,nivel FROM niveles ORDER BY fecha DESC LIMIT 200'), env.DB.prepare('SELECT clave,valor FROM config'),
+    env.DB.prepare('SELECT fecha,nivel FROM niveles ORDER BY fecha DESC LIMIT 200'), env.DB.prepare('SELECT clave,valor FROM config WHERE clave<>\'secreto\''),
     env.DB.prepare("SELECT id,tipo,cm,lat,lon,fecha,creado,estado,CASE WHEN revisado>=1 THEN comentario ELSE '' END comentario FROM reportes WHERE estado='confirmado' OR (estado='pendiente' AND creado>?) ORDER BY creado DESC LIMIT 1500").bind(hace(72)),
     env.DB.prepare('SELECT id,reporte FROM fotos WHERE visible=1 ORDER BY creado DESC LIMIT 1500'),
     env.DB.prepare("SELECT id,tipo,categoria,titulo,detalle,zona,nombre,telefono,lat,lon FROM avisos WHERE estado='aprobado' AND vence>? ORDER BY creado DESC LIMIT 400").bind(ahora())]);
@@ -193,6 +206,7 @@ export default {
   async fetch(req, env, ctx) {
     const u = new URL(req.url), p = u.pathname;
     try {
+      await preparar(env);
       if (req.method === 'GET') {
         if (p === '/api/estado') return await estado(req, env, ctx);
         if (p.startsWith('/foto/')) return await verFoto(req, env, p.slice(6));
@@ -206,5 +220,5 @@ export default {
       throw new Fallo('No encontrado.', 404);
     } catch (e) { if (e instanceof Fallo) return json({ error: e.message }, e.s); console.error(e); return json({ error: 'Algo falló de nuestro lado. Probá de nuevo en un minuto.' }, 500) }
   },
-  async scheduled(ev, env, ctx) { ctx.waitUntil((async () => { console.log(JSON.stringify(await actualizar(env, BASE))); await limpiar(env) })()) },
+  async scheduled(ev, env, ctx) { ctx.waitUntil((async () => { await preparar(env); console.log(JSON.stringify(await actualizar(env, BASE))); await limpiar(env) })()) },
 };

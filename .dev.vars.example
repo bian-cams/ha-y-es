@@ -1,4 +1,3 @@
 # Copiá este archivo como .dev.vars para probar en tu computadora. Nunca subas .dev.vars a GitHub.
-SECRETO=una-frase-al-azar-de-32-caracteres-o-mas
 CLAVES_EQUIPO="bianca:clave-de-16-o-mas, cristian:otra-clave-de-16"
 PRUEBAS=1
