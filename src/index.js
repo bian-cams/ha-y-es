@@ -191,6 +191,15 @@ async function denunciar(req, env) {
   const { n } = await env.DB.prepare('SELECT COUNT(*) n FROM denuncias WHERE aviso=?').bind(a.id).first(); if (n >= 3) { await env.DB.prepare("UPDATE avisos SET estado='pendiente' WHERE id=?").bind(a.id).run(); await olvidar(req) }
   return json({ ok: 1 }, 200, q.cab);
 }
+/* Los reportes de quien vuelve, para preguntarle cómo sigue la zona. Solo con la cookie propia, y nunca crea una. */
+async function mios(req, env) {
+  const [id, f] = galleta(req, 'vecino').split('.');
+  if (!/^[0-9a-f]{32}$/.test(id || '') || !f || !igual(f, await firma(env, 'vecino:' + id)) || await esEquipo(req, env)) return json({ reportes: [] });
+  const { results } = await env.DB.prepare("SELECT id,tipo,lat,lon,creado,estado FROM reportes WHERE persona=? AND creado>? ORDER BY creado DESC LIMIT 40").bind(id, hace(240)).all(), L = [];
+  if (results.filter(x => x.estado === 'rechazado').length >= 2) return json({ reportes: [] });
+  for (const r of results) if (!L.some(x => metros(x, r) < 60)) L.push(r); // de cada lugar, solo lo último que dijo
+  return json({ reportes: L.filter(r => r.estado !== 'rechazado' && r.creado < hace(12)).slice(0, 3).map(({ estado, ...r }) => r) });
+}
 async function borrar(req, env) {
   const { id } = await cuerpo(req), q = await quien(req, env); const r = await env.DB.prepare('DELETE FROM avisos WHERE id=? AND persona=?').bind(String(id), q.persona).run();
   if (!r.meta.changes) throw new Fallo('Solo se puede borrar desde el teléfono que lo publicó.', 403); await olvidar(req); return json({ ok: 1 });
@@ -254,6 +263,7 @@ export default {
       await preparar(env);
       if (req.method === 'GET') {
         if (p === '/api/estado') return await estado(req, env, ctx);
+        if (p === '/api/mios') return await mios(req, env);
         if (p.startsWith('/foto/')) return await verFoto(req, env, p.slice(6));
         if (p === '/api/equipo/cola') { if (!await esEquipo(req, env)) throw new Fallo('Entrá con la clave del equipo.', 401); return await cola(env) }
         if (p === '/api/equipo/publicado') { if (!await esEquipo(req, env)) throw new Fallo('Entrá con la clave del equipo.', 401); return await publicado(env) }
