@@ -41,19 +41,23 @@ for(const m in MAPS){const M=MAPS[m],e=DEM.n/M.n,px=p=>{const f=xy([p.lat,p.lon]
 const c=document.createElement('canvas');c.width=w;c.height=DEM.h;const g=c.getContext('2d',{willReadFrequently:true});g.lineCap=g.lineJoin='round';for(const[t,G,f]of formas(m,W.map(p=>Object.assign(px(p),{n:p.fecha>='2026-12-23'})),D)){g.lineWidth=t*e;g.beginPath();G.forEach((p,i)=>g[i?'lineTo':'moveTo']((p[0]+M.x)*e-DEM.x,(p[1]+M.y)*e-DEM.y));if(f){g.closePath();g.fill()}g.stroke()}
 const d=g.getImageData(0,0,w,DEM.h).data;for(let i=0;i<n;i++)if(d[i*4+3]>120&&SC[i]>H-.4)SC[i]=H-.05-.35*(1-Math.min(1,Math.max(0,SC[i]-H+.4)/4))}
 /* bordes que vio el equipo el mismo día, a menos de 200 m entre sí: el agua llega hasta esa línea y no sigue tierra adentro */
-bordes(V.filter(p=>p.tipo==='llego'&&p.eq));
+bordes(V.filter(p=>p.tipo==='llego'&&p.eq),V.filter(moj));
 /* un lugar visto seco manda sobre la zona pintada */
 for(const p of V)if(!moj(p)){const c=cell(p.lat,p.lon);if(!c)continue;const H=alto(levelAt(p.fecha))+(p.cm?p.cm/100:.1);for(let y=c[1]-4;y<=c[1]+4;y++)for(let x=c[0]-4;x<=c[0]+4;x++)if(x>=0&&y>=0&&x<w&&y<DEM.h&&Math.hypot(x-c[0],y-c[1])<=4.2)SC[y*w+x]=Math.max(SC[y*w+x],H)}}
-function bordes(L){const G=[];for(const p of L){const T=G.filter(g=>g.some(q=>q.fecha===p.fecha&&dist(p,q)<200));for(const g of T)G.splice(G.indexOf(g),1);G.push([p,...T.flat()])}
+function bordes(L,W){const G=[];for(const p of L){const T=G.filter(g=>g.some(q=>q.fecha===p.fecha&&dist(p,q)<200));for(const g of T)G.splice(G.indexOf(g),1);G.push([p,...T.flat()])}
 const w=DEM.w,ori=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
 /* lo que se vio de un lado de la Transchaco no dice nada del otro */
 const cruza=(a,b)=>RUTA.some(L=>{for(let i=0;i<L.length-1;i++){const p=L[i],q=L[i+1];if(ori(a,b,p)*ori(a,b,q)<0&&ori(p,q,a)*ori(p,q,b)<0)return true}return false});
 for(const g of G){if(g.length<2)continue;const H=alto(levelAt(g[0].fecha)),C=g.map(p=>Mapa.aCelda(p.lat,p.lon)),mx=C.reduce((a,c)=>a+c[0],0)/C.length,my=C.reduce((a,c)=>a+c[1],0)/C.length;let xx=0,yy=0,xy2=0;for(const[x,y]of C){xx+=(x-mx)**2;yy+=(y-my)**2;xy2+=(x-mx)*(y-my)}const t=.5*Math.atan2(2*xy2,xx-yy),ux=Math.cos(t),uy=Math.sin(t);C.sort((a,b)=>a[0]*ux+a[1]*uy-b[0]*ux-b[1]*uy);
 /* en las puntas la línea sigue unos 140 m, para no dejar un pico de agua al lado del último punto */
 const sig=(p,q)=>{const d=Math.hypot(p[0]-q[0],p[1]-q[1])||1;return[p[0]+(p[0]-q[0])*8/d,p[1]+(p[1]-q[1])*8/d]};C.push(sig(C.at(-1),C.at(-2)));C.unshift(sig(C[0],C[1]));
-const N=[];for(let y=Math.max(0,Math.floor(my)-70);y<Math.min(DEM.h,my+70);y++)for(let x=Math.max(0,Math.floor(mx)-70);x<Math.min(w,mx+70);x++){let m=9,lado=0,cx=0,cy=0;for(let i=0;i<C.length-1;i++){const[a,b]=C[i],dx=C[i+1][0]-a,dy=C[i+1][1]-b,q=(dx*dx+dy*dy)||1,r=((x-a)*dx+(y-b)*dy)/q;if(i===0&&r<0||i===C.length-2&&r>1)continue;const k=Math.min(1,Math.max(0,r)),d=Math.hypot(x-a-k*dx,y-b-k*dy),s=dx*(y-b)-dy*(x-a);if(d<m-1e-6){m=d;lado=s;cx=a+k*dx;cy=b+k*dy}}if(m<8&&!cruza([x,y],[cx,cy]))N.push([y*w+x,m,lado])}
+const cerca=(x,y,tope)=>{let m=tope+1,lado=0,cx=0,cy=0;for(let i=0;i<C.length-1;i++){const[a,b]=C[i],dx=C[i+1][0]-a,dy=C[i+1][1]-b,q=(dx*dx+dy*dy)||1,r=((x-a)*dx+(y-b)*dy)/q;if(i===0&&r<0||i===C.length-2&&r>1)continue;const k=Math.min(1,Math.max(0,r)),d=Math.hypot(x-a-k*dx,y-b-k*dy),s=dx*(y-b)-dy*(x-a);if(d<m-1e-6){m=d;lado=s;cx=a+k*dx;cy=b+k*dy}}return m<tope&&!cruza([x,y],[cx,cy])?[m,lado]:null};
+const N=[];for(let y=Math.max(0,Math.floor(my)-70);y<Math.min(DEM.h,my+70);y++)for(let x=Math.max(0,Math.floor(mx)-70);x<Math.min(w,mx+70);x++){const q=cerca(x,y,8);if(q)N.push([y*w+x,...q])}
 /* el lado más alto es tierra adentro */
-const alt=f=>{const A=N.filter(n=>f(n[2])&&n[1]>1);return A.length?A.reduce((a,n)=>a+ELEV[n[0]],0)/A.length:Infinity},pos=alt(l=>l>0)>alt(l=>l<0);for(const[i,m,l]of N)if(m>.45&&(l>0)===pos)SC[i]=Math.max(SC[i],H+.08+.05*m)}}
+const alt=f=>{const A=N.filter(n=>f(n[2])&&n[1]>1);return A.length?A.reduce((a,n)=>a+ELEV[n[0]],0)/A.length:Infinity},pos=alt(l=>l>0)>alt(l=>l<0);
+/* si después alguien vio agua tierra adentro, el borde viejo ya no frena el agua ahí (unos 170 m alrededor) */
+const pasó=W.filter(q=>{const p=g.reduce((a,b)=>dist(b,q)<dist(a,q)?b:a);if(cuando(q)<=cuando(p))return false;const c=Mapa.aCelda(q.lat,q.lon),z=cerca(c[0],c[1],14);return z&&z[0]>1.5&&(z[1]>0)===pos}).map(q=>Mapa.aCelda(q.lat,q.lon)),abre=i=>pasó.some(c=>Math.hypot(i%w-c[0],(i/w|0)-c[1])<10);
+for(const[i,m,l]of N)if(m>.45&&(l>0)===pos&&!abre(i))SC[i]=Math.max(SC[i],H+.08+.05*m)}}
 /* Para cada celda, el nivel de agua que hace falta para que se moje: el paso más alto del mejor camino desde el río.
    Así alcanza con comparar contra el nivel elegido, y al bajar el río el azul se retira solo. */
 function mojar(){const w=DEM.w,n=SC.length,o=new Float32Array(n).fill(120),B=Array.from({length:7600},()=>[]),k=v=>Math.max(0,Math.min(7599,(v-45)*100|0)),s=cell(-25.105,-57.518);for(const i of[s[1]*w+s[0],...SEM])if(SC[i]<o[i]){o[i]=SC[i];B[k(o[i])].push(i)}
