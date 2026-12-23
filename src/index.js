@@ -44,6 +44,9 @@ const CONTACTOS = [
   ['a1be000000000002', '0972 158 155', PLACA], ['a1be000000000007', '0983 215 587', PLACA], ['a1be000000000008', '0983 463 153', PLACA],
   ['f7259c1877af7a8e', '0971 310 143', PLACA + ' Reciben ropa y comida.']];
 
+/* Puntos de Google Maps que pasó el equipo el 23/12 para albergues que ya estaban cargados sin ubicación. */
+const PUNTOS_ALBERGUE = [['a1be000000000007', 'Sobre la ruta PY09', -25.09822, -57.53523], ['a1be000000000008', 'Villa Hayes', -25.09319, -57.53719]];
+
 /* La primera vez que alguien abre el sitio se crean solas las tablas, los puntos iniciales y el secreto que firma las cookies. */
 let listo = null, SECRETO = '';
 const preparar = env => listo ??= (async () => {
@@ -55,7 +58,7 @@ const preparar = env => listo ??= (async () => {
   if (!f) { await env.DB.prepare("INSERT OR IGNORE INTO config VALUES('secreto',?)").bind(azar(32)).run(); f = await lee() }
   SECRETO = f.valor;
   /* los dos primeros comunicados y Pa'i Roberto seco según la foto aérea del 22/12, cargados una vez a pedido del equipo; después del 25/12 no hace nada */
-  if (Date.now() < Date.parse('2026-12-25T03:00:00Z')) await env.DB.batch(INICIALES.map(x => env.DB.prepare("INSERT OR IGNORE INTO avisos(id,tipo,categoria,titulo,detalle,zona,nombre,telefono,creado,vence,estado,por) VALUES(?,'comunicado',?,?,?,'','','','2026-12-23T02:10:00.000Z',?,'aprobado','bianca')").bind(...x)).concat(env.DB.prepare("INSERT OR IGNORE INTO reportes(id,tipo,moja,cm,lat,lon,fecha,creado,estado,revisado,comentario,por) VALUES('pai20261222aerea','seco',0,NULL,-25.0940,-57.5440,'2026-12-22','2026-12-22T20:00:00.000Z','confirmado',2,'Foto aérea de esta tarde: no se ve agua entre las casas','bianca')"), ALBERGUES.map(([id, titulo, zona, lat, lon, extra = '']) => env.DB.prepare("INSERT OR IGNORE INTO avisos(id,tipo,categoria,titulo,detalle,zona,nombre,telefono,creado,vence,estado,lat,lon,por) VALUES(?,'lugar','Albergue',?,?,?,'Lista del MEC','','2026-12-23T03:15:00.000Z','2027-01-06T03:00:00.000Z','aprobado',?,?,'bianca')").bind(id, titulo, AVISO_MEC + extra, zona, lat, lon)), CONTACTOS.map(([id, tel, detalle]) => env.DB.prepare("UPDATE avisos SET telefono=?,detalle=? WHERE id=? AND telefono=''").bind(tel, detalle, id))));
+  if (Date.now() < Date.parse('2026-12-25T03:00:00Z')) await env.DB.batch(INICIALES.map(x => env.DB.prepare("INSERT OR IGNORE INTO avisos(id,tipo,categoria,titulo,detalle,zona,nombre,telefono,creado,vence,estado,por) VALUES(?,'comunicado',?,?,?,'','','','2026-12-23T02:10:00.000Z',?,'aprobado','bianca')").bind(...x)).concat(env.DB.prepare("INSERT OR IGNORE INTO reportes(id,tipo,moja,cm,lat,lon,fecha,creado,estado,revisado,comentario,por) VALUES('pai20261222aerea','seco',0,NULL,-25.0940,-57.5440,'2026-12-22','2026-12-22T20:00:00.000Z','confirmado',2,'Foto aérea de esta tarde: no se ve agua entre las casas','bianca')"), ALBERGUES.map(([id, titulo, zona, lat, lon, extra = '']) => env.DB.prepare("INSERT OR IGNORE INTO avisos(id,tipo,categoria,titulo,detalle,zona,nombre,telefono,creado,vence,estado,lat,lon,por) VALUES(?,'lugar','Albergue',?,?,?,'Lista del MEC','','2026-12-23T03:15:00.000Z','2027-01-06T03:00:00.000Z','aprobado',?,?,'bianca')").bind(id, titulo, AVISO_MEC + extra, zona, lat, lon)), CONTACTOS.map(([id, tel, detalle]) => env.DB.prepare("UPDATE avisos SET telefono=?,detalle=? WHERE id=? AND telefono=''").bind(tel, detalle, id)), PUNTOS_ALBERGUE.map(([id, zona, lat, lon]) => env.DB.prepare('UPDATE avisos SET zona=?,lat=?,lon=? WHERE id=? AND lat IS NULL').bind(zona, lat, lon, id))));
 })().catch(e => { listo = null; throw e });
 
 async function firma(env, t, extra = '') {
