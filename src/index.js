@@ -112,7 +112,7 @@ async function reportar(req, env) {
   await humano(req, env, d.reto);
   if (!Object.hasOwn(MOJA, d.tipo)) throw new Fallo('Elegí qué ves en el lugar.');
   const { lat, lon } = d; if (typeof lat !== 'number' || typeof lon !== 'number' || !(lat > CAJA.la0 && lat < CAJA.la1 && lon > CAJA.lo0 && lon < CAJA.lo1)) throw new Fallo('Ese lugar queda fuera de la zona del mapa.');
-  if (aLaRuta(lat, lon) < 30) throw new Fallo('La ruta Transchaco no se reporta acá: su estado lo informan las autoridades.');
+  if (aLaRuta(lat, lon) < 20) throw new Fallo('La ruta Transchaco no se reporta acá: su estado lo informan las autoridades.');
   const cm = d.cm == null ? null : d.cm; if (cm !== null && !(Number.isInteger(cm) && cm >= 0 && cm <= 600)) throw new Fallo('Escribí los centímetros, entre 0 y 600.');
   const nota = texto(d.comentario, 160, 0, 'el comentario'), subidas = form.getAll('foto'); if (subidas.length > 3) throw new Fallo('Hasta 3 fotos por reporte.');
   const limpias = []; for (const f of subidas) {
