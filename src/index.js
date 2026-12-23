@@ -20,6 +20,10 @@ const CAB = { 'content-type': 'application/json; charset=utf-8', 'cache-control'
 const json = (d, s = 200, h = {}) => new Response(JSON.stringify(d), { status: s, headers: { ...CAB, ...h } });
 const local = req => ['localhost', '127.0.0.1'].includes(new URL(req.url).hostname);
 
+const INICIALES = [
+  ['c0m0000000000001', 'Gobernación de Presidente Hayes', 'Limpieza de embalsado bajo el puente del río Confuso', 'Miércoles 23 de diciembre. Se pide circular con precaución, porque va a haber gente trabajando en la zona.', '2026-12-24T03:00:00.000Z'],
+  ['c0m0000000000002', 'Municipalidad de Villa Hayes', 'Avda. Defensores del Chaco (callejón): no circular con autos bajos, motos ni vehículos livianos', 'El agua avanzó sobre la calzada. Hay riesgo de desperfectos mecánicos y de seguridad vial. Se pide usar calles alternativas y circular con extrema precaución.', '2026-12-25T03:00:00.000Z']];
+
 /* La primera vez que alguien abre el sitio se crean solas las tablas, los puntos iniciales y el secreto que firma las cookies. */
 let listo = null, SECRETO = '';
 const preparar = env => listo ??= (async () => {
@@ -30,6 +34,8 @@ const preparar = env => listo ??= (async () => {
   }
   if (!f) { await env.DB.prepare("INSERT OR IGNORE INTO config VALUES('secreto',?)").bind(azar(32)).run(); f = await lee() }
   SECRETO = f.valor;
+  /* los dos primeros comunicados, cargados una vez a pedido del equipo; después del 25/12 no hace nada */
+  if (Date.now() < Date.parse('2026-12-25T03:00:00Z')) await env.DB.batch(INICIALES.map(x => env.DB.prepare("INSERT OR IGNORE INTO avisos(id,tipo,categoria,titulo,detalle,zona,nombre,telefono,creado,vence,estado,por) VALUES(?,'comunicado',?,?,?,'','','','2026-12-23T02:10:00.000Z',?,'aprobado','bianca')").bind(...x)));
 })().catch(e => { listo = null; throw e });
 
 async function firma(env, t, extra = '') {
@@ -91,7 +97,7 @@ async function estado(req, env, ctx) {
     env.DB.prepare('SELECT fecha,nivel FROM niveles ORDER BY fecha DESC LIMIT 200'), env.DB.prepare('SELECT clave,valor FROM config WHERE clave IN (\'modelo\')'),
     env.DB.prepare("SELECT id,tipo,cm,lat,lon,fecha,creado,estado,CASE WHEN revisado>=1 THEN comentario ELSE '' END comentario FROM reportes WHERE estado='confirmado' OR (estado='pendiente' AND creado>?) ORDER BY creado DESC LIMIT 1500").bind(hace(72)),
     env.DB.prepare('SELECT id,reporte FROM fotos WHERE visible=1 ORDER BY creado DESC LIMIT 1500'),
-    env.DB.prepare("SELECT id,tipo,categoria,titulo,detalle,zona,nombre,telefono,lat,lon FROM avisos WHERE estado='aprobado' AND vence>? ORDER BY creado DESC LIMIT 400").bind(ahora())]);
+    env.DB.prepare("SELECT id,tipo,categoria,titulo,detalle,zona,nombre,telefono,lat,lon,creado,vence FROM avisos WHERE estado='aprobado' AND vence>? ORDER BY creado DESC LIMIT 400").bind(ahora())]);
   const cfg = Object.fromEntries(c.results.map(x => [x.clave, JSON.parse(x.valor)])), por = {}; for (const x of f.results) (por[x.reporte] ??= []).push(x.id);
   const s = env.TURNSTILE_SITIO, pend = eq ? (await env.DB.prepare("SELECT (SELECT COUNT(*) FROM reportes WHERE estado='pendiente' OR (estado='confirmado' AND revisado=0))+(SELECT COUNT(*) FROM avisos WHERE estado='pendiente') n").first()).n : 0;
   const res = json({ niveles: Object.fromEntries(n.results.map(x => [x.fecha, x.nivel])), modelo: cfg.modelo, reportes: r.results.map(x => ({ ...x, fotos: por[x.id] || [] })), avisos: a.results, equipo: eq ? { nombre: eq, pendientes: pend } : undefined, turnstile: s && !s.startsWith('PEGAR') ? s : undefined }, 200, eq ? {} : { 'cache-control': 'public, max-age=30' });
@@ -149,7 +155,7 @@ async function avisar(req, env) {
 }
 async function denunciar(req, env) {
   const { id } = await cuerpo(req), q = await quien(req, env); await limite(env, 'd:' + q.red, 15, 86400);
-  const a = await env.DB.prepare("SELECT id FROM avisos WHERE id=? AND estado='aprobado'").bind(String(id)).first(); if (!a) throw new Fallo('Ese aviso ya no está.', 404);
+  const a = await env.DB.prepare("SELECT id FROM avisos WHERE id=? AND estado='aprobado' AND tipo<>'comunicado'").bind(String(id)).first(); if (!a) throw new Fallo('Ese aviso ya no está.', 404);
   await env.DB.prepare('INSERT OR IGNORE INTO denuncias VALUES(?,?,?)').bind(a.id, q.red, ahora()).run();
   const { n } = await env.DB.prepare('SELECT COUNT(*) n FROM denuncias WHERE aviso=?').bind(a.id).first(); if (n >= 3) { await env.DB.prepare("UPDATE avisos SET estado='pendiente' WHERE id=?").bind(a.id).run(); await olvidar(req) }
   return json({ ok: 1 }, 200, q.cab);
@@ -197,6 +203,14 @@ async function nivel(req, env) {
   const { fecha, nivel: n } = await cuerpo(req); if (!/^\d{4}-\d\d-\d\d$/.test(fecha) || fecha > hoyPy() || typeof n !== 'number' || !(n >= -3 && n <= 13)) throw new Fallo('Revisá la fecha y el nivel.');
   await env.DB.prepare("INSERT INTO niveles VALUES(?,?,'equipo') ON CONFLICT(fecha) DO UPDATE SET nivel=excluded.nivel,origen='equipo'").bind(fecha, n).run(); await olvidar(req); return json({ ok: 1 });
 }
+/* Copia de un comunicado de una institución. Lo carga el equipo, siempre con vencimiento. */
+async function comunicado(req, env, yo) {
+  const d = await cuerpo(req), inst = texto(d.institucion, 60, 3, 'la institución'), titulo = texto(d.titulo, 110, 5, 'el título'), detalle = texto(d.detalle, 400, 5, 'el detalle'); let link = '';
+  if (d.enlace) { try { const l = new URL(String(d.enlace).trim()); if (l.protocol !== 'https:' || l.username || l.href.length > 500) throw 0; link = l.href } catch { throw new Fallo('El enlace tiene que empezar con https://') } }
+  const h = String(d.hasta || ''), fin = /^\d{4}-\d\d-\d\d$/.test(h) ? Date.parse(h + 'T00:00:00-03:00') + 864e5 : NaN; if (!(fin > Date.now() && fin < Date.now() + 31 * 864e5)) throw new Fallo('Elegí hasta qué día se muestra, dentro de los próximos 30 días.');
+  const id = azar(8); await env.DB.prepare("INSERT INTO avisos(id,tipo,categoria,titulo,detalle,zona,nombre,telefono,creado,vence,estado,por) VALUES(?,'comunicado',?,?,?,?,'','',?,?,'aprobado',?)").bind(id, inst, titulo, detalle, link, ahora(), new Date(fin).toISOString(), yo).run();
+  await olvidar(req); return json({ id }, 201);
+}
 async function limpiar(env) {
   await env.DB.batch([env.DB.prepare('UPDATE reportes SET red=NULL WHERE creado<? AND red IS NOT NULL').bind(hace(168)), env.DB.prepare('UPDATE avisos SET red=NULL WHERE creado<? AND red IS NOT NULL').bind(hace(168)), env.DB.prepare('DELETE FROM denuncias WHERE creado<?').bind(hace(168)), env.DB.prepare('DELETE FROM limites WHERE vence<?').bind(Math.floor(Date.now() / 1000)),
     env.DB.prepare("DELETE FROM reportes WHERE estado='rechazado' AND creado<?").bind(hace(720)), env.DB.prepare("DELETE FROM avisos WHERE (vence IS NOT NULL AND vence<?) OR (estado='rechazado' AND creado<?)").bind(hace(168), hace(168))]);
@@ -215,7 +229,7 @@ export default {
       } else if (req.method === 'POST') {
         if (req.headers.get('origin') !== u.origin) throw new Fallo('Pedido no permitido.', 403); // nada desde otras páginas
         const pub = { '/api/reportes': reportar, '/api/avisos': avisar, '/api/avisos/denunciar': denunciar, '/api/avisos/borrar': borrar, '/api/equipo/entrar': entrar }[p]; if (pub) { const res = await pub(req, env); if (p === '/api/reportes' || p === '/api/avisos') ctx.waitUntil(avisarEquipo(env, u.origin).then(x => console.log('correo: ' + x))); return res }
-        const eq = { '/api/equipo/decidir': decidir, '/api/equipo/nivel': nivel, '/api/equipo/salir': salir }[p]; if (eq) { const yo = await esEquipo(req, env); if (!yo) throw new Fallo('Entrá con la clave del equipo.', 401); return await eq(req, env, yo) }
+        const eq = { '/api/equipo/decidir': decidir, '/api/equipo/nivel': nivel, '/api/equipo/comunicado': comunicado, '/api/equipo/salir': salir }[p]; if (eq) { const yo = await esEquipo(req, env); if (!yo) throw new Fallo('Entrá con la clave del equipo.', 401); return await eq(req, env, yo) }
       }
       throw new Fallo('No encontrado.', 404);
     } catch (e) { if (e instanceof Fallo) return json({ error: e.message }, e.s); console.error(e); return json({ error: 'Algo falló de nuestro lado. Probá de nuevo en un minuto.' }, 500) }

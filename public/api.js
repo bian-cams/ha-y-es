@@ -7,7 +7,7 @@ const publico={previa:false,
  estado:()=>pedir('/api/estado',{cache:'no-store'}),escuchar:null,foto:id=>'/foto/'+encodeURIComponent(id),
  reportar:(d,fotos)=>{const f=new FormData();f.append('datos',JSON.stringify(d));fotos.forEach((b,i)=>f.append('foto',b,i+'.jpg'));return pedir('/api/reportes',{method:'POST',body:f})},
  avisar:d=>js('/api/avisos',d),denunciar:id=>js('/api/avisos/denunciar',{id}),borrar:id=>js('/api/avisos/borrar',{id}),
- entrar:clave=>js('/api/equipo/entrar',{clave}),cola:()=>pedir('/api/equipo/cola'),publicado:()=>pedir('/api/equipo/publicado'),salir:()=>js('/api/equipo/salir',{}),decidir:d=>js('/api/equipo/decidir',d),nivel:d=>js('/api/equipo/nivel',d)};
+ entrar:clave=>js('/api/equipo/entrar',{clave}),cola:()=>pedir('/api/equipo/cola'),publicado:()=>pedir('/api/equipo/publicado'),salir:()=>js('/api/equipo/salir',{}),decidir:d=>js('/api/equipo/decidir',d),nivel:d=>js('/api/equipo/nivel',d),comunicado:d=>js('/api/equipo/comunicado',d)};
 if(!window.claude?.use)return Promise.resolve(publico);
 /* vista previa: solo la dueña puede guardar */
 return(async()=>{const T=n=>Promise.race([window.claude.use(n).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),12000))]);
@@ -24,4 +24,5 @@ return{previa:true,own,escuchar:f=>cb.push(f),foto:id=>'/_blob/'+encodeURICompon
  entrar:async()=>{no();return{}},cola:async()=>{no();return{reportes:D.points.filter(p=>p.estado==='pendiente').map(p=>({...p,comentario:p.nota})),avisos:D.avisos.filter(a=>a.estado==='pendiente')}},
  publicado:async()=>{no();return{reportes:D.points.filter(p=>p.estado!=='pendiente'&&p.estado!=='rechazado').map(p=>({...p,comentario:p.nota,nfotos:p.fotos?.length||0})).sort((a,b)=>String(b.creado).localeCompare(a.creado)),avisos:D.avisos.filter(a=>a.estado==='aprobado')}},
  decidir:async d=>{no();const c=d.clase==='reporte'?'points':'avisos';await db.doc(c+'/'+d.id).update({estado:d.accion==='aprobar'?(c==='points'?'confirmado':'aprobado'):'rechazado'});return{}},
+ comunicado:async d=>{no();await db.doc('avisos/'+nuevo('c')).set({tipo:'comunicado',categoria:d.institucion,titulo:d.titulo,detalle:d.detalle,zona:d.enlace||'',nombre:'',telefono:'',estado:'aprobado',vence:new Date(Date.parse(d.hasta+'T00:00:00-03:00')+864e5).toISOString(),creado:new Date().toISOString()});return{}},
  nivel:async d=>{no();await db.doc('levels/'+d.fecha).set({level:d.nivel});return{}}}})()})();
