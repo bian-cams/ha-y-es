@@ -50,8 +50,10 @@ const PUNTOS_ALBERGUE = [['a1be000000000007', 'Sobre la ruta PY09', -25.09822, -
 /* Borde del agua en la costanera, visto por el equipo el 23/12 a las 8:20 (río en 8,82 m). */
 const BORDES = [['borde2312082001', -25.0977926, -57.5202335], ['borde2312082002', -25.0962912, -57.5188595], ['borde2312082003', -25.0961212, -57.5182322], ['borde2312082004', -25.0975169, -57.5189749]];
 
-/* Borde del agua confirmado por el equipo el 23/12 a la mañana, hacia el suroeste de la costanera. */
-const AGUA_0846 = [['agua2312084601', -25.1025627, -57.5278185], ['agua2312084602', -25.1022026, -57.5264763], ['agua2312084603', -25.1016780, -57.5261330], ['agua2312084604', -25.1007447, -57.5255289], ['agua2312084605', -25.1001794, -57.5247286], ['agua2312084606', -25.0992315, -57.5239685], ['agua2312084607', -25.0986455, -57.5231595], ['agua2312084608', -25.0982930, -57.5215401]];
+/* Borde del agua confirmado por el equipo el 23/12 a la mañana, al suroeste de la costanera y en Pañete Syry. */
+const AGUA_0846 = [['agua2312084601', -25.1025627, -57.5278185], ['agua2312084602', -25.1022026, -57.5264763], ['agua2312084603', -25.1016780, -57.5261330], ['agua2312084604', -25.1007447, -57.5255289], ['agua2312084605', -25.1001794, -57.5247286], ['agua2312084606', -25.0992315, -57.5239685], ['agua2312084607', -25.0986455, -57.5231595], ['agua2312084608', -25.0982930, -57.5215401],
+  /* zona Pañete Syry, a los dos lados de la Transchaco (8:59) */
+  ['agua2312085901', -25.0841119, -57.5292534], ['agua2312085902', -25.0829735, -57.5294509], ['agua2312085903', -25.0851680, -57.5324205], ['agua2312085904', -25.0845592, -57.5315015], ['agua2312085906', -25.0855518, -57.5337166]];
 
 /* La primera vez que alguien abre el sitio se crean solas las tablas, los puntos iniciales y el secreto que firma las cookies. */
 let listo = null, SECRETO = '';

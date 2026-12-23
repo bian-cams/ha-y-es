@@ -18,3 +18,12 @@ Tramo aproximado: de -25.09858, -57.51948 a -25.09939, -57.52012.
 - Causa probable: el punto inicial `sb07` (22/12, 12:55), en Laudo Hayes y Rojas Silva, parece mal ubicado. A las 22:22 la costanera, más cerca del río, seguía seca.
 - Último nivel cargado en ese momento: 8,75 m (22/12, 15:00).
 - Estado: a la noche no se modificó nada, a pedido del equipo. A las 8:20 se cargaron los cuatro puntos y el mapa usa esa línea como borde del agua.
+
+## Pañete Syry, a los dos lados de la Transchaco
+
+| Cuándo | Qué se vio | Fuente |
+|---|---|---|
+| 23/12, a la mañana (enviado 08:59) | El agua llega hasta: -25.08411, -57.52925; -25.08297, -57.52945 (este de la ruta); -25.08517, -57.53242; -25.08456, -57.53150; -25.08555, -57.53372 (oeste de la ruta) | Equipo, en el lugar |
+
+- Al oeste de la ruta el mapa se quedaba corto: el borde estaba unos 100 a 200 m más al norte.
+- Falta un punto sobre Gral. Bernardino Caballero: el enlace abría la calle entera.
