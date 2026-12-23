@@ -63,3 +63,6 @@ header{left:0;right:0;top:auto;bottom:0}header h1{display:none}nav{flex:1;border
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 .pasa{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;max-width:640px;margin:0 0 10px}.pasa button{min-height:48px}.pasa button:disabled{opacity:.4}
+
+#guia{flex-wrap:wrap}#g-ub{background:#fff!important;color:#241700!important}#p-ub{justify-self:start}@media(max-width:760px){#guia span{flex:1 0 100%}#guia button{flex:1}}
+#v-m:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;align-items:center}#v-ms{flex:1 1 100%}
