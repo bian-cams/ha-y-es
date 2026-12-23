@@ -27,3 +27,9 @@ Tramo aproximado: de -25.09858, -57.51948 a -25.09939, -57.52012.
 
 - Al oeste de la ruta el mapa se quedaba corto: el borde estaba unos 100 a 200 m más al norte.
 - Falta un punto sobre Gral. Bernardino Caballero: el enlace abría la calle entera.
+
+## Muros de contención (23/12, 13:14)
+
+- **Gobernación:** bolsas de arena al frente y a la izquierda. En la historia vista a las 13:14 (subida unos 42 minutos antes) hay agua en la calle, del otro lado de las bolsas, y la vereda está seca. Trazado aproximado, del lado de la costanera y de Laudo Hayes.
+- **Petropar:** muro al costado de la estación. Falta saber de qué lado.
+- En el mapa están en `MUROS` (`public/datos.js`). El cálculo del agua no los tiene en cuenta.

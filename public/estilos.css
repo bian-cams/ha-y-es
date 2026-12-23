@@ -69,3 +69,5 @@ header{left:0;right:0;top:auto;bottom:0}header h1{display:none}nav{flex:1;border
 
 .seg{display:grid;gap:8px}.seg p{margin:0 0 4px}.seg button{min-height:48px;text-align:left}.seg .no-se{background:none;border-color:transparent;color:var(--mut)}.seg .msg:empty{display:none}
 @media(max-width:760px){#det:has(.seg){max-height:62dvh}.seg{gap:6px}.seg button{min-height:44px}}
+
+.pin.mur i{width:24px;height:24px;left:-12px;top:-12px;border-radius:6px;background:#7a4a1e;color:#fff;font:700 14px/20px Barlow,sans-serif;text-align:center}.pin.mur .nom{left:17px}
