@@ -25,9 +25,12 @@ let ELEV=null,SC=null,SEM=[],F=null;
 const cell=(la,lo)=>{const x=Math.floor((lo+180)/360*DEM.n-DEM.x),y=Math.floor((1-Math.asinh(Math.tan(la*Math.PI/180))/Math.PI)/2*DEM.n-DEM.y);return x<0||y<0||x>=DEM.w||y>=DEM.h?null:[x,y]};
 const med=(A,la,lo,q)=>{if(!A)return null;const c=cell(la,lo);if(!c)return null;const v=[];for(let y=Math.max(0,c[1]-q);y<=Math.min(DEM.h-1,c[1]+q);y++)for(let x=Math.max(0,c[0]-q);x<=Math.min(DEM.w-1,c[0]+q);x++)v.push(A[y*DEM.w+x]);v.sort((a,b)=>a-b);return v[v.length>>1]};
 /* zonas entre reportes con agua: se unen puntos cercanos entre sí y con la orilla */
-function formas(m,W,D){const F=[],poly=G=>{if(!D.some(d=>inside(d,G)))F.push([6,G,1])};for(const q of W)F.push([40,[q,q],0]);
+function formas(m,W,D){const M=MAPS[m],e=DEM.n/M.n,H=alto(now());
+/* entre dos puntos lejanos no se rellena si en el medio el terreno sube más de 50 cm sobre el agua (vale para los reportes desde el 23/12: lo de antes ya lo revisó el equipo) */
+const loma=(p,q)=>{let n=0;for(let k=3;k<=7;k++){const x=Math.floor(((p[0]+(q[0]-p[0])*k/10)+M.x)*e-DEM.x),y=Math.floor(((p[1]+(q[1]-p[1])*k/10)+M.y)*e-DEM.y);if((ELEV[y*DEM.w+x]??0)>H+.5)n++}return n>=3};
+const F=[],poly=G=>{if(!D.some(d=>inside(d,G)))F.push([6,G,1])};for(const q of W)F.push([40,[q,q],0]);
 for(const S of SH[m]){const L=W.map(q=>({q,n:near(q,S)})).filter(o=>o.n.d<S.d);for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];if(Math.hypot(a.q[0]-b.q[0],a.q[1]-b.q[1])>172)continue;const w=along(S,a.n,b.n);if(len(w)<430)poly([a.q,...w,b.q])}}
-const dd=(i,j)=>Math.hypot(W[i][0]-W[j][0],W[i][1]-W[j][1]);for(const[a,b,c]of delaunay(W))if(Math.max(dd(a,b),dd(b,c),dd(a,c))<290)poly([W[a],W[b],W[c]]);return F}
+const dd=(i,j)=>Math.hypot(W[i][0]-W[j][0],W[i][1]-W[j][1]);for(const[a,b,c]of delaunay(W)){const[l,p,q]=[[dd(a,b),a,b],[dd(b,c),b,c],[dd(a,c),a,c]].sort((x,y)=>y[0]-x[0])[0];if(l<290&&(l<180||!(W[a].n||W[b].n||W[c].n)||!loma(W[p],W[q])))poly([W[a],W[b],W[c]])}return F}
 /* El relieve se corrige con los reportes confirmados. Donde se vio agua con el río en H, el terreno no puede estar por encima de H.
    Por eso, cuando el río baja de ese nivel, la zona se seca sola: primero lo más alto. */
 let RA=[];const enRec=p=>{const q=Mapa.aCelda(p.lat,p.lon);return RECINTOS.find(r=>inside(q,r.p))};
@@ -35,7 +38,7 @@ function corregir(){if(!ELEV)return;const n=ELEV.length,w=DEM.w,A=new Float32Arr
 for(const p of V){const c=cell(p.lat,p.lon);if(!c)continue;const H=alto(levelAt(p.fecha)),e=ELEV[c[1]*w+c[0]],k=moj(p)?Math.min(3.5,Math.max(0,e-H+.1+(p.cm||0)/100)):Math.max(-3.5,Math.min(0,e-H-(p.cm?p.cm/100:.1)));for(let y=Math.max(0,c[1]-R);y<Math.min(DEM.h,c[1]+R);y++)for(let x=Math.max(0,c[0]-R);x<Math.min(w,c[0]+R);x++){const g=Math.exp(-((x-c[0])**2+(y-c[1])**2)/128),i=y*w+x;A[i]+=g*k;B[i]+=g}if(moj(p))SEM.push(c[1]*w+c[0])}
 SC=new Float32Array(n);for(let i=0;i<n;i++)SC[i]=ELEV[i]-A[i]/Math.max(1,B[i]);
 for(const m in MAPS){const M=MAPS[m],e=DEM.n/M.n,px=p=>{const f=xy([p.lat,p.lon],m);return[f[0]*M.w,f[1]*M.h]},W=V.filter(p=>moj(p)&&dentro(p,m));if(!W.length)continue;const D=V.filter(p=>!moj(p)&&dentro(p,m)).map(px),H=alto(Math.max(...W.map(p=>levelAt(p.fecha))));
-const c=document.createElement('canvas');c.width=w;c.height=DEM.h;const g=c.getContext('2d',{willReadFrequently:true});g.lineCap=g.lineJoin='round';for(const[t,G,f]of formas(m,W.map(px),D)){g.lineWidth=t*e;g.beginPath();G.forEach((p,i)=>g[i?'lineTo':'moveTo']((p[0]+M.x)*e-DEM.x,(p[1]+M.y)*e-DEM.y));if(f){g.closePath();g.fill()}g.stroke()}
+const c=document.createElement('canvas');c.width=w;c.height=DEM.h;const g=c.getContext('2d',{willReadFrequently:true});g.lineCap=g.lineJoin='round';for(const[t,G,f]of formas(m,W.map(p=>Object.assign(px(p),{n:p.fecha>='2026-12-23'})),D)){g.lineWidth=t*e;g.beginPath();G.forEach((p,i)=>g[i?'lineTo':'moveTo']((p[0]+M.x)*e-DEM.x,(p[1]+M.y)*e-DEM.y));if(f){g.closePath();g.fill()}g.stroke()}
 const d=g.getImageData(0,0,w,DEM.h).data;for(let i=0;i<n;i++)if(d[i*4+3]>120&&SC[i]>H-.4)SC[i]=H-.05-.35*(1-Math.min(1,Math.max(0,SC[i]-H+.4)/4))}
 /* bordes que vio el equipo el mismo día, a menos de 200 m entre sí: el agua llega hasta esa línea y no sigue tierra adentro */
 bordes(V.filter(p=>p.tipo==='llego'&&p.eq));
