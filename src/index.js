@@ -159,8 +159,8 @@ async function borrar(req, env) {
   if (!r.meta.changes) throw new Fallo('Solo se puede borrar desde el teléfono que lo publicó.', 403); await olvidar(req); return json({ ok: 1 });
 }
 async function verFoto(req, env, id) {
-  const f = /^[0-9a-f]{32}$/.test(id) ? await env.DB.prepare('SELECT visible FROM fotos WHERE id=?').bind(id).first() : null; if (!f || (!f.visible && !await esEquipo(req, env))) return new Response('No encontrada', { status: 404 });
-  const o = await env.FOTOS.get(id, 'stream'); if (!o) return new Response('No encontrada', { status: 404 });
+  const f = /^[0-9a-f]{32}$/.test(id) ? await env.DB.prepare('SELECT visible FROM fotos WHERE id=?').bind(id).first() : null; if (!f || (!f.visible && !await esEquipo(req, env))) return new Response('No encontrada', { status: 404, headers: { 'cache-control': 'no-store' } });
+  const o = await env.FOTOS.get(id, 'stream'); if (!o) return new Response('No encontrada', { status: 404, headers: { 'cache-control': 'no-store' } });
   return new Response(o, { headers: { 'content-type': 'image/jpeg', 'content-disposition': 'inline; filename="foto.jpg"', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox", 'cross-origin-resource-policy': 'same-origin', 'x-robots-tag': 'noindex', 'cache-control': f.visible ? 'public, max-age=3600' : 'no-store' } });
 }
 
@@ -181,7 +181,7 @@ async function cola(env) {
 }
 const salir = req => json({ ok: 1 }, 200, { 'set-cookie': poner(req, 'equipo', '', 0, 'Strict') });
 async function publicado(env) {
-  const [r, a] = await env.DB.batch([env.DB.prepare("SELECT r.id,tipo,cm,lat,lon,r.creado,comentario,por,(SELECT COUNT(*) FROM fotos f WHERE f.reporte=r.id) nfotos FROM reportes r WHERE estado='confirmado' ORDER BY r.creado DESC LIMIT 200"), env.DB.prepare("SELECT id,tipo,categoria,titulo,detalle,zona,nombre,telefono,creado,vence,por FROM avisos WHERE estado='aprobado' AND vence>? ORDER BY creado DESC LIMIT 200").bind(ahora())]);
+  const [r, a] = await env.DB.batch([env.DB.prepare("SELECT r.id,tipo,cm,lat,lon,r.creado,comentario,por,revisado,(SELECT group_concat(f.id) FROM fotos f WHERE f.reporte=r.id) fotos FROM reportes r WHERE estado='confirmado' ORDER BY r.creado DESC LIMIT 200"), env.DB.prepare("SELECT id,tipo,categoria,titulo,detalle,zona,nombre,telefono,creado,vence,por FROM avisos WHERE estado='aprobado' AND vence>? ORDER BY creado DESC LIMIT 200").bind(ahora())]);
   return json({ reportes: r.results, avisos: a.results });
 }
 async function decidir(req, env, yo) {
