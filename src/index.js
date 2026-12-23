@@ -9,7 +9,7 @@ import PUNTOS from '../migraciones/0002_puntos.sql';
 const MOJA = { hay: 1, llego: 1, prof: 1, seco: 0, falta: 0, bajo: 0 };
 const TIPOS = ['servicio', 'lugar'], LUGARES = ['Albergue', 'Centro de donaciones', 'Olla popular'];
 const CERCA = 600, RADIO = 150, HORAS = 48, FOTO_MAX = 1_500_000, DIAS_AVISO = 14;
-const CAJA = { la0: -25.33, la1: -25.0, lo0: -57.72, lo1: -57.42 }; // Villa Hayes, Remansito y alrededores
+const CAJA = { la0: -25.33, la1: -24.996, lo0: -57.72, lo1: -57.42 }; // Villa Hayes, Remansito, Costa y alrededores
 
 class Fallo extends Error { constructor(m, s = 400) { super(m); this.s = s } }
 const enc = new TextEncoder(), ahora = () => new Date().toISOString(), hace = h => new Date(Date.now() - h * 36e5).toISOString();

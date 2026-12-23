@@ -1,6 +1,6 @@
 /* Mapa: terreno abajo, agua en el medio (WebGL), puntos arriba. Todo se mide en celdas del relieve (DEM). */
 const Mapa=(()=>{
-const $=i=>document.getElementById(i),D=DEM,LIM=[0,0,D.w,D.h],est={cx:200,cy:190,s:4,relieve:true};
+const $=i=>document.getElementById(i),D=DEM,LIM=[0,-424,D.w,D.h],est={cx:200,cy:190,s:4,relieve:true};
 let caja,cb,cg,ct,xb,xt,gl,U={},tF,tC,agua=null,cauce=null,ancho=1,alto=1,dpr=1,pad=[0,0,0,0],raf=0,al=()=>{},alMover=()=>{},marca=false;
 const img=(f,ok)=>{const i=new Image();i.onload=()=>{i.ok=1;ok&&ok(i);pedir()};i.src=f;return i};let terreno,osm=null;
 const ruta=new Path2D(RUTAG),rutaF=new Path2D(RUTAF);let rec=[],mur=[];
@@ -38,6 +38,8 @@ function dibujar(){raf=0;if(!caja||!ancho)return;fijar();const{s,cx,cy}=est,T=x=
 xb.setTransform(1,0,0,1,0,0);xb.fillStyle='#f5f3ec';xb.fillRect(0,0,cb.width,cb.height);T(xb);xb.imageSmoothingQuality='high';
 for(const o of osm)if(o.i.ok){const M=o.m,e=D.n/M.n;xb.drawImage(o.i,M.x*e-D.x,M.y*e-D.y,M.w*e,M.h*e)}
 if(est.relieve&&terreno.ok){xb.globalCompositeOperation='multiply';xb.drawImage(terreno,0,0,D.w,D.h);xb.globalCompositeOperation='source-over'}
+/* al norte del relieve (Costa) no se calcula agua: va rayado para que no parezca seco */
+if((cy-alto/2/s)<0){xb.save();xb.beginPath();xb.rect(0,LIM[1],D.w,-LIM[1]);xb.clip();xb.strokeStyle='#5b586a26';xb.lineWidth=2/s;const p=13/s,a=cx-ancho/2/s,b=cx+ancho/2/s,u=Math.max(LIM[1],cy-alto/2/s),v=Math.min(0,cy+alto/2/s);xb.beginPath();for(let q=Math.floor((a+u)/p)*p;q<b+v+p;q+=p){xb.moveTo(q-u,u);xb.lineTo(q-v,v)}xb.stroke();xb.restore();xb.strokeStyle='#5b586a';xb.lineWidth=2/s;xb.setLineDash([8/s,6/s]);xb.beginPath();xb.moveTo(0,0);xb.lineTo(D.w,0);xb.stroke();xb.setLineDash([])}
 if(agua?.F){if(gl){gl.viewport(0,0,cg.width,cg.height);gl.uniform2f(U.c,cx,cy);gl.uniform2f(U.r,cg.width,cg.height);gl.uniform1f(U.s,s);gl.uniform1f(U.dp,dpr);gl.uniform1f(U.H,agua.H-Z0);gl.uniform1f(U.H0,agua.H0-Z0);gl.uniform1f(U.modo,1);gl.drawArrays(gl.TRIANGLES,0,3)}else{const x=plano||(plano=cg.getContext('2d'));x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cg.width,cg.height);T(x);x.drawImage(aguaPlana(),0,0)}}
  /* la Transchaco va en gris y por encima del agua: este mapa no informa su estado */
 xt.setTransform(1,0,0,1,0,0);xt.clearRect(0,0,ct.width,ct.height);T(xt);xt.lineJoin='round';xt.lineCap='butt';if(agua){xt.globalAlpha=agua.H<agua.H0-.004?.4:1;xt.setLineDash([]);for(const r of rec){xt.fillStyle='#6eccd4d6';xt.fill(r);xt.strokeStyle='#edfffccc';xt.lineWidth=1.5/s;xt.stroke(r)}xt.globalAlpha=1}
