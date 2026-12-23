@@ -34,8 +34,8 @@ const preparar = env => listo ??= (async () => {
   }
   if (!f) { await env.DB.prepare("INSERT OR IGNORE INTO config VALUES('secreto',?)").bind(azar(32)).run(); f = await lee() }
   SECRETO = f.valor;
-  /* los dos primeros comunicados, cargados una vez a pedido del equipo; después del 25/12 no hace nada */
-  if (Date.now() < Date.parse('2026-12-25T03:00:00Z')) await env.DB.batch(INICIALES.map(x => env.DB.prepare("INSERT OR IGNORE INTO avisos(id,tipo,categoria,titulo,detalle,zona,nombre,telefono,creado,vence,estado,por) VALUES(?,'comunicado',?,?,?,'','','','2026-12-23T02:10:00.000Z',?,'aprobado','bianca')").bind(...x)));
+  /* los dos primeros comunicados y Pa'i Roberto seco según la foto aérea del 22/12, cargados una vez a pedido del equipo; después del 25/12 no hace nada */
+  if (Date.now() < Date.parse('2026-12-25T03:00:00Z')) await env.DB.batch(INICIALES.map(x => env.DB.prepare("INSERT OR IGNORE INTO avisos(id,tipo,categoria,titulo,detalle,zona,nombre,telefono,creado,vence,estado,por) VALUES(?,'comunicado',?,?,?,'','','','2026-12-23T02:10:00.000Z',?,'aprobado','bianca')").bind(...x)).concat(env.DB.prepare("INSERT OR IGNORE INTO reportes(id,tipo,moja,cm,lat,lon,fecha,creado,estado,revisado,comentario,por) VALUES('pai20261222aerea','seco',0,NULL,-25.0940,-57.5440,'2026-12-22','2026-12-22T20:00:00.000Z','confirmado',2,'Foto aérea de esta tarde: no se ve agua entre las casas','bianca')")));
 })().catch(e => { listo = null; throw e });
 
 async function firma(env, t, extra = '') {
