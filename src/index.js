@@ -24,6 +24,20 @@ const INICIALES = [
   ['c0m0000000000001', 'Gobernación de Presidente Hayes', 'Limpieza de embalsado bajo el puente del río Confuso', 'Miércoles 23 de diciembre. Se pide circular con precaución, porque va a haber gente trabajando en la zona.', '2026-12-24T03:00:00.000Z'],
   ['c0m0000000000002', 'Municipalidad de Villa Hayes', 'Avda. Defensores del Chaco (callejón): no circular con autos bajos, motos ni vehículos livianos', 'El agua avanzó sobre la calzada. Hay riesgo de desperfectos mecánicos y de seguridad vial. Se pide usar calles alternativas y circular con extrema precaución.', '2026-12-25T03:00:00.000Z']];
 
+/* Escuelas de la lista de albergues del MEC (ABC Color, 14/12/2026). Raúl Peña ya estaba cargada. Sin punto: las que OpenStreetMap no ubica. */
+const AVISO_MEC = 'Figura en la lista de escuelas albergue del MEC del 14 de diciembre. No confirmamos si sigue abierta ni si tiene lugar: consultá antes de ir.';
+const ALBERGUES = [
+  ['a1be000000000001', 'Colegio Nacional Dr. Blas Garay', 'Dr. Francia, casco urbano', -25.0971, -57.5222],
+  ['a1be000000000002', 'Colegio y Escuela Defensores del Chaco', 'América y Curupayty', -25.0899, -57.5344],
+  ['a1be000000000003', 'Escuela Augusto Roa Bastos', 'Estados Unidos, Ciudad Nueva', -25.0850, -57.5277, ' El 22 de diciembre se reportó agua a unos 100 metros.'],
+  ['a1be000000000004', 'Colegio y Escuela Manuel Molinas', 'Gral. Díaz', -25.0904, -57.5216],
+  ['a1be000000000005', 'Escuela Nuestra Señora de la Victoria', 'Gral. Díaz', -25.0876, -57.5267],
+  ['a1be000000000006', 'Escuela Saladillo', 'Villa Hayes. Falta ubicarla en el mapa', null, null, ' La zona de Saladillo figura como inundable en el plan urbano.'],
+  ['a1be000000000007', 'Escuela Santa Librada', 'Villa Hayes. Falta ubicarla en el mapa', null, null],
+  ['a1be000000000008', 'Instituto de Formación Docente', 'Villa Hayes. Falta ubicarlo en el mapa', null, null],
+  ['a1be000000000009', 'Escuela Don Jorge Gayoso', 'Remansito', -25.1530, -57.5529],
+  ['a1be00000000000a', 'Escuela San Antonio', 'Remansito. Falta ubicarla en el mapa', null, null]];
+
 /* La primera vez que alguien abre el sitio se crean solas las tablas, los puntos iniciales y el secreto que firma las cookies. */
 let listo = null, SECRETO = '';
 const preparar = env => listo ??= (async () => {
@@ -35,7 +49,7 @@ const preparar = env => listo ??= (async () => {
   if (!f) { await env.DB.prepare("INSERT OR IGNORE INTO config VALUES('secreto',?)").bind(azar(32)).run(); f = await lee() }
   SECRETO = f.valor;
   /* los dos primeros comunicados y Pa'i Roberto seco según la foto aérea del 22/12, cargados una vez a pedido del equipo; después del 25/12 no hace nada */
-  if (Date.now() < Date.parse('2026-12-25T03:00:00Z')) await env.DB.batch(INICIALES.map(x => env.DB.prepare("INSERT OR IGNORE INTO avisos(id,tipo,categoria,titulo,detalle,zona,nombre,telefono,creado,vence,estado,por) VALUES(?,'comunicado',?,?,?,'','','','2026-12-23T02:10:00.000Z',?,'aprobado','bianca')").bind(...x)).concat(env.DB.prepare("INSERT OR IGNORE INTO reportes(id,tipo,moja,cm,lat,lon,fecha,creado,estado,revisado,comentario,por) VALUES('pai20261222aerea','seco',0,NULL,-25.0940,-57.5440,'2026-12-22','2026-12-22T20:00:00.000Z','confirmado',2,'Foto aérea de esta tarde: no se ve agua entre las casas','bianca')")));
+  if (Date.now() < Date.parse('2026-12-25T03:00:00Z')) await env.DB.batch(INICIALES.map(x => env.DB.prepare("INSERT OR IGNORE INTO avisos(id,tipo,categoria,titulo,detalle,zona,nombre,telefono,creado,vence,estado,por) VALUES(?,'comunicado',?,?,?,'','','','2026-12-23T02:10:00.000Z',?,'aprobado','bianca')").bind(...x)).concat(env.DB.prepare("INSERT OR IGNORE INTO reportes(id,tipo,moja,cm,lat,lon,fecha,creado,estado,revisado,comentario,por) VALUES('pai20261222aerea','seco',0,NULL,-25.0940,-57.5440,'2026-12-22','2026-12-22T20:00:00.000Z','confirmado',2,'Foto aérea de esta tarde: no se ve agua entre las casas','bianca')"), ALBERGUES.map(([id, titulo, zona, lat, lon, extra = '']) => env.DB.prepare("INSERT OR IGNORE INTO avisos(id,tipo,categoria,titulo,detalle,zona,nombre,telefono,creado,vence,estado,lat,lon,por) VALUES(?,'lugar','Albergue',?,?,?,'Lista del MEC','','2026-12-23T03:15:00.000Z','2027-01-06T03:00:00.000Z','aprobado',?,?,'bianca')").bind(id, titulo, AVISO_MEC + extra, zona, lat, lon))));
 })().catch(e => { listo = null; throw e });
 
 async function firma(env, t, extra = '') {
