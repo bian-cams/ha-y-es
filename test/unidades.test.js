@@ -1,3 +1,4 @@
+import { pronosticar } from '../src/pronostico.js'; import { BASE as BASE_Q } from '../src/base.js';
 import test from 'node:test'; import a from 'node:assert/strict'; import fs from 'node:fs';
 import { limpiarJpeg } from '../src/jpeg.js'; import { armar, avisarEquipo } from '../src/correo.js'; import { leerDMH, creible, elegirCelda } from '../src/rio.js';
 const f = n => new Uint8Array(fs.readFileSync(new URL('./fotos/' + n, import.meta.url))), T = b => Buffer.from(b).toString('latin1');
@@ -10,3 +11,4 @@ test('descarta niveles imposibles', () => { const u = { fecha: '2026-12-22', niv
 test('elige la celda del cauce', () => { const t = ['2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23']; const p = { [t[0]]: 8.9, [t[1]]: 8.87, [t[2]]: 8.9 }; const c = v => ({ daily: { time: t, river_discharge: v } }); a.equal(elegirCelda([c([9, 8, 7, 6]), c([8900, 8850, 8910, 8800])], p)[t[3]], 8.8); a.equal(elegirCelda([c([9, 8, 7, 6])], p), null) });
 test('arma el correo', () => { const c = armar([{ tipo: 'hay', nfotos: 1, comentario: 'tapó la vereda' }], [{ tipo: 'lugar', categoria: 'Albergue', titulo: 'Escuela' }], 5, 'https://x'); a.equal(c.subject, '2 novedades para revisar en Inundaciones Villa Hayes'); a.ok(c.text.includes('Hay agua, con 1 foto: "tapó la vereda"') && c.text.includes('Albergue: Escuela') && c.text.includes('https://x/equipo')) });
 test('sin claves no manda correo', async () => a.equal(await avisarEquipo({}, ''), 'sin configurar'));
+test('la copia del pronóstico da lo mismo que la página', () => { const p = pronosticar({ '2026-12-22': 8.75, '2026-12-23': 8.82 }, BASE_Q.q); a.deepEqual(p.dias[0], ['2026-12-24', 8.98, 9.05]); a.deepEqual(p.dias[6], ['2026-12-30', 9.51, 10.2]) });

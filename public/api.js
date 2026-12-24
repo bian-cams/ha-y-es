@@ -7,7 +7,7 @@ const publico={previa:false,
  estado:()=>pedir('/api/estado',{cache:'no-store'}),escuchar:null,foto:id=>'/foto/'+encodeURIComponent(id),
  reportar:(d,fotos)=>{const f=new FormData();f.append('datos',JSON.stringify(d));fotos.forEach((b,i)=>f.append('foto',b,i+'.jpg'));return pedir('/api/reportes',{method:'POST',body:f})},
  mios:()=>pedir('/api/mios',{cache:'no-store'}),avisar:d=>js('/api/avisos',d),denunciar:id=>js('/api/avisos/denunciar',{id}),borrar:id=>js('/api/avisos/borrar',{id}),
- entrar:clave=>js('/api/equipo/entrar',{clave}),cola:()=>pedir('/api/equipo/cola'),publicado:()=>pedir('/api/equipo/publicado'),salir:()=>js('/api/equipo/salir',{}),decidir:d=>js('/api/equipo/decidir',d),nivel:d=>js('/api/equipo/nivel',d),comunicado:d=>js('/api/equipo/comunicado',d)};
+ entrar:clave=>js('/api/equipo/entrar',{clave}),cola:()=>pedir('/api/equipo/cola'),publicado:()=>pedir('/api/equipo/publicado'),salir:()=>js('/api/equipo/salir',{}),decidir:d=>js('/api/equipo/decidir',d),nivel:d=>js('/api/equipo/nivel',d),copias:()=>pedir('/api/equipo/copias'),comunicado:d=>js('/api/equipo/comunicado',d)};
 if(!window.claude?.use)return Promise.resolve(publico);
 /* vista previa: solo la dueña puede guardar */
 return(async()=>{const T=n=>Promise.race([window.claude.use(n).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),12000))]);

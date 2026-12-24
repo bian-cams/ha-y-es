@@ -3,6 +3,7 @@ import { actualizar } from './rio.js';
 import { BASE } from './base.js';
 import { aLaRuta } from './ruta.js';
 import { avisarEquipo } from './correo.js';
+import { guardarCopia, COPIAS_VIEJAS } from './pronostico.js';
 import TABLAS from '../migraciones/0001_inicio.sql';
 import PUNTOS from '../migraciones/0002_puntos.sql';
 
@@ -65,6 +66,7 @@ const preparar = env => listo ??= (async () => {
   }
   if (!f) { await env.DB.prepare("INSERT OR IGNORE INTO config VALUES('secreto',?)").bind(azar(32)).run(); f = await lee() }
   SECRETO = f.valor;
+  await env.DB.batch([env.DB.prepare('CREATE TABLE IF NOT EXISTS copias(hecho TEXT PRIMARY KEY, fecha TEXT NOT NULL, nivel REAL NOT NULL, dias TEXT NOT NULL)'), ...COPIAS_VIEJAS.map(x => env.DB.prepare('INSERT OR IGNORE INTO copias VALUES(?,?,?,?)').bind(...x))]);
   /* los dos primeros comunicados y Pa'i Roberto seco según la foto aérea del 22/12, cargados una vez a pedido del equipo; después del 25/12 no hace nada */
   if (Date.now() < Date.parse('2026-12-25T03:00:00Z')) await env.DB.batch(INICIALES.map(x => env.DB.prepare("INSERT OR IGNORE INTO avisos(id,tipo,categoria,titulo,detalle,zona,nombre,telefono,creado,vence,estado,por) VALUES(?,'comunicado',?,?,?,'','','','2026-12-23T02:10:00.000Z',?,'aprobado','bianca')").bind(...x)).concat(env.DB.prepare("INSERT OR IGNORE INTO reportes(id,tipo,moja,cm,lat,lon,fecha,creado,estado,revisado,comentario,por) VALUES('pai20261222aerea','seco',0,NULL,-25.0940,-57.5440,'2026-12-22','2026-12-22T20:00:00.000Z','confirmado',2,'Foto aérea de esta tarde: no se ve agua entre las casas','bianca')"), env.DB.prepare("INSERT OR IGNORE INTO niveles VALUES('2026-12-23',8.82,'equipo')"), env.DB.prepare("UPDATE niveles SET nivel=8.86,origen='equipo' WHERE fecha='2026-12-23' AND nivel=8.82") /* ANNP, 13:00 */, env.DB.prepare("UPDATE avisos SET titulo='Escuela Augusto Roa Bastos: con agua',detalle='No vayas a esta escuela sin consultar antes: el 23 de diciembre a la tarde nos avisaron que ya tiene mucha agua. Figuraba en la lista de escuelas albergue del MEC del 14 de diciembre. Buscá otro albergue o llamá al 911.' WHERE id='a1be000000000003' AND titulo='Escuela Augusto Roa Bastos'"), env.DB.prepare("INSERT OR IGNORE INTO avisos(id,tipo,categoria,titulo,detalle,zona,nombre,telefono,creado,vence,estado,por) VALUES('c0m0000000000003','comunicado',?,?,?,'','','','2026-12-23T14:21:00.000Z','2026-12-31T03:00:00.000Z','aprobado','bianca')").bind('Presidencia de la República', 'Declaran catástrofe climática en todo el país', 'El Decreto N.° 7387, del 23 de diciembre, dispone medidas para evacuaciones, rescates, asistencia, atención sanitaria y refugios, según ABC Color. No es una orden de evacuar Villa Hayes: seguí lo que indiquen la Municipalidad y la SEN. Emergencias: 911.'), AGUA_0846.map(([id, lat, lon]) => env.DB.prepare("INSERT OR IGNORE INTO reportes(id,tipo,moja,cm,lat,lon,fecha,creado,estado,revisado,comentario,por) VALUES(?,'llego',1,NULL,?,?,'2026-12-23','2026-12-23T11:46:00.000Z','confirmado',2,'Visto por el equipo a la mañana','bianca')").bind(id, lat, lon)), env.DB.prepare("UPDATE reportes SET tipo='llego' WHERE id LIKE 'agua23120846%' AND tipo='hay'"), BORDES.map(([id, lat, lon]) => env.DB.prepare("INSERT OR IGNORE INTO reportes(id,tipo,moja,cm,lat,lon,fecha,creado,estado,revisado,comentario,por) VALUES(?,'llego',1,NULL,?,?,'2026-12-23','2026-12-23T11:20:00.000Z','confirmado',2,'Visto por el equipo a las 8:20','bianca')").bind(id, lat, lon)), ALBERGUES.map(([id, titulo, zona, lat, lon, extra = '']) => env.DB.prepare("INSERT OR IGNORE INTO avisos(id,tipo,categoria,titulo,detalle,zona,nombre,telefono,creado,vence,estado,lat,lon,por) VALUES(?,'lugar','Albergue',?,?,?,'Lista del MEC','','2026-12-23T03:15:00.000Z','2027-01-06T03:00:00.000Z','aprobado',?,?,'bianca')").bind(id, titulo, AVISO_MEC + extra, zona, lat, lon)), CONTACTOS.map(([id, tel, detalle]) => env.DB.prepare("UPDATE avisos SET telefono=?,detalle=? WHERE id=? AND telefono=''").bind(tel, detalle, id)), PUNTOS_ALBERGUE.map(([id, zona, lat, lon]) => env.DB.prepare('UPDATE avisos SET zona=?,lat=?,lon=? WHERE id=? AND lat IS NULL').bind(zona, lat, lon, id))));
 })().catch(e => { listo = null; throw e });
@@ -241,7 +243,7 @@ async function decidir(req, env, yo) {
 }
 async function nivel(req, env) {
   const { fecha, nivel: n } = await cuerpo(req); if (!/^\d{4}-\d\d-\d\d$/.test(fecha) || fecha > hoyPy() || typeof n !== 'number' || !(n >= -3 && n <= 13)) throw new Fallo('Revisá la fecha y el nivel.');
-  await env.DB.prepare("INSERT INTO niveles VALUES(?,?,'equipo') ON CONFLICT(fecha) DO UPDATE SET nivel=excluded.nivel,origen='equipo'").bind(fecha, n).run(); await olvidar(req); return json({ ok: 1 });
+  await env.DB.prepare("INSERT INTO niveles VALUES(?,?,'equipo') ON CONFLICT(fecha) DO UPDATE SET nivel=excluded.nivel,origen='equipo'").bind(fecha, n).run(); await olvidar(req); try { await guardarCopia(env, BASE) } catch (e) { console.error('copia: ' + e.message) } return json({ ok: 1 });
 }
 /* Copia de un comunicado de una institución. Lo carga el equipo, siempre con vencimiento. */
 async function comunicado(req, env, yo) {
@@ -266,6 +268,7 @@ export default {
         if (p === '/api/mios') return await mios(req, env);
         if (p.startsWith('/foto/')) return await verFoto(req, env, p.slice(6));
         if (p === '/api/equipo/cola') { if (!await esEquipo(req, env)) throw new Fallo('Entrá con la clave del equipo.', 401); return await cola(env) }
+        if (p === '/api/equipo/copias') { if (!await esEquipo(req, env)) throw new Fallo('Entrá con la clave del equipo.', 401); return json({ copias: (await env.DB.prepare('SELECT * FROM copias ORDER BY hecho DESC LIMIT 400').all()).results.reverse().map(c => ({ ...c, dias: JSON.parse(c.dias) })) }) }
         if (p === '/api/equipo/publicado') { if (!await esEquipo(req, env)) throw new Fallo('Entrá con la clave del equipo.', 401); return await publicado(env) }
       } else if (req.method === 'POST') {
         if (req.headers.get('origin') !== u.origin) throw new Fallo('Pedido no permitido.', 403); // nada desde otras páginas
@@ -275,5 +278,5 @@ export default {
       throw new Fallo('No encontrado.', 404);
     } catch (e) { if (e instanceof Fallo) return json({ error: e.message }, e.s); console.error(e); return json({ error: 'Algo falló de nuestro lado. Probá de nuevo en un minuto.' }, 500) }
   },
-  async scheduled(ev, env, ctx) { ctx.waitUntil((async () => { await preparar(env); if (ev.cron !== '*/15 * * * *') { console.log(JSON.stringify(await actualizar(env, BASE))); await limpiar(env) } console.log('correo: ' + await avisarEquipo(env, env.SITIO)) })()) },
+  async scheduled(ev, env, ctx) { ctx.waitUntil((async () => { await preparar(env); if (ev.cron !== '*/15 * * * *') { console.log(JSON.stringify(await actualizar(env, BASE))); await limpiar(env) } try { console.log('copia: ' + await guardarCopia(env, BASE)) } catch (e) { console.error('copia: ' + e.message) } console.log('correo: ' + await avisarEquipo(env, env.SITIO)) })()) },
 };
