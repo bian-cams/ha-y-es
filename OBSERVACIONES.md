@@ -43,3 +43,11 @@ Tramo aproximado: de -25.09858, -57.51948 a -25.09939, -57.52012.
 
 - No se ve agua entre las casas. El agua está en el campo y tapa el camino a poca distancia de las primeras casas. Falta el punto exacto donde lo corta.
 - Se cargó como "seco" en el barrio (`pai20261223aerea`). La hora cargada (12:00) es aproximada.
+
+## Foto aérea desde Av. Wilfrido Insaurralde hacia el noreste (23/12, sin hora exacta)
+
+Se ubicó con el polideportivo, el cementerio y la curva de la Transchaco. Error estimado a ojo: decenas de metros cerca, más al fondo.
+
+- Agua clara en el campo al suroeste de Ciudad Nueva, contra la calle diagonal. Cargado: `campo20261223aerea` (-25.081939, -57.537499).
+- Al norte de esa calle diagonal (cerca de -25.0787, -57.5384) se ve pasto y casas sin agua a la vista. El mapa lo pinta con agua, igual que parte de San Roque. La calle parece frenar el agua.
+- No se cargó como seco: es una foto de lejos, los árboles tapan y el río subió después. Falta confirmarlo en el lugar.
