@@ -38,3 +38,8 @@ Tramo aproximado: de -25.09858, -57.51948 a -25.09939, -57.52012.
 ## Villa Graciela (23/12, 21:05)
 
 - Según el equipo es la zona de la iglesia CFA, al este de la ruta (el edificio de techo blanco de la foto sería el CFA, sin confirmar). La historia la nombra barrio María Auxiliadora. En la foto aérea se ven calles y casas con agua; más cerca de la cámara hay casas sin agua a la vista.
+
+## Pa'i Roberto, foto aérea (23/12, sin hora exacta)
+
+- No se ve agua entre las casas. El agua está en el campo y tapa el camino a poca distancia de las primeras casas. Falta el punto exacto donde lo corta.
+- Se cargó como "seco" en el barrio (`pai20261223aerea`). La hora cargada (12:00) es aproximada.
