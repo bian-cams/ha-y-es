@@ -34,3 +34,7 @@ Tramo aproximado: de -25.09858, -57.51948 a -25.09939, -57.52012.
 - **Petropar:** muro al norte de la estación, en la calle corta entre Fulgencio Yegros y la Transchaco, sin pisar la ruta (dibujado por el equipo).
 - En el mapa están en `MUROS` (`public/datos.js`). El cálculo del agua no los tiene en cuenta.
 - **Petropar, foto aérea del 23/12 (recibida 18:29):** la estación se ve seca y rodeada de agua. No se cargó como "seco": en una prueba secaba unas 3 hectáreas de más alrededor. Se aclara en la ficha del muro.
+
+## Villa Graciela (23/12, 21:05)
+
+- Según el equipo es la zona de la iglesia CFA, al este de la ruta (el edificio de techo blanco de la foto sería el CFA, sin confirmar). La historia la nombra barrio María Auxiliadora. En la foto aérea se ven calles y casas con agua; más cerca de la cámara hay casas sin agua a la vista.
