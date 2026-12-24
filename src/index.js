@@ -3,7 +3,7 @@ import { actualizar } from './rio.js';
 import { BASE } from './base.js';
 import { aLaRuta } from './ruta.js';
 import { avisarEquipo } from './correo.js';
-import { guardarCopia, COPIAS_VIEJAS } from './pronostico.js';
+import { guardarCopia, COPIAS_VIEJAS, LECTURAS, LECTURAS_VIEJAS } from './pronostico.js';
 import TABLAS from '../migraciones/0001_inicio.sql';
 import PUNTOS from '../migraciones/0002_puntos.sql';
 
@@ -66,7 +66,7 @@ const preparar = env => listo ??= (async () => {
   }
   if (!f) { await env.DB.prepare("INSERT OR IGNORE INTO config VALUES('secreto',?)").bind(azar(32)).run(); f = await lee() }
   SECRETO = f.valor;
-  await env.DB.batch([env.DB.prepare('CREATE TABLE IF NOT EXISTS copias(hecho TEXT PRIMARY KEY, fecha TEXT NOT NULL, nivel REAL NOT NULL, dias TEXT NOT NULL)'), ...COPIAS_VIEJAS.map(x => env.DB.prepare('INSERT OR IGNORE INTO copias VALUES(?,?,?,?)').bind(...x))]);
+  await env.DB.batch([env.DB.prepare('CREATE TABLE IF NOT EXISTS copias(hecho TEXT PRIMARY KEY, fecha TEXT NOT NULL, nivel REAL NOT NULL, dias TEXT NOT NULL)'), env.DB.prepare('CREATE TABLE IF NOT EXISTS lecturas(fecha TEXT NOT NULL, hora TEXT NOT NULL, nivel REAL NOT NULL, PRIMARY KEY(fecha,hora))'), ...LECTURAS_VIEJAS.map(x => env.DB.prepare('INSERT OR IGNORE INTO lecturas VALUES(?,?,?)').bind(...x)), ...COPIAS_VIEJAS.map(x => env.DB.prepare('INSERT OR IGNORE INTO copias VALUES(?,?,?,?)').bind(...x))]);
   /* los dos primeros comunicados y Pa'i Roberto seco según la foto aérea del 22/12, cargados una vez a pedido del equipo; después del 25/12 no hace nada */
   if (Date.now() < Date.parse('2026-12-25T03:00:00Z')) await env.DB.batch(INICIALES.map(x => env.DB.prepare("INSERT OR IGNORE INTO avisos(id,tipo,categoria,titulo,detalle,zona,nombre,telefono,creado,vence,estado,por) VALUES(?,'comunicado',?,?,?,'','','','2026-12-23T02:10:00.000Z',?,'aprobado','bianca')").bind(...x)).concat(env.DB.prepare("INSERT OR IGNORE INTO reportes(id,tipo,moja,cm,lat,lon,fecha,creado,estado,revisado,comentario,por) VALUES('pai20261222aerea','seco',0,NULL,-25.0940,-57.5440,'2026-12-22','2026-12-22T20:00:00.000Z','confirmado',2,'Foto aérea de esta tarde: no se ve agua entre las casas','bianca')"), env.DB.prepare("INSERT OR IGNORE INTO niveles VALUES('2026-12-23',8.82,'equipo')"), env.DB.prepare("UPDATE niveles SET nivel=8.86,origen='equipo' WHERE fecha='2026-12-23' AND nivel=8.82") /* ANNP, 13:00 */, env.DB.prepare("UPDATE avisos SET titulo='Escuela Augusto Roa Bastos: con agua',detalle='No vayas a esta escuela sin consultar antes: el 23 de diciembre a la tarde nos avisaron que ya tiene mucha agua. Figuraba en la lista de escuelas albergue del MEC del 14 de diciembre. Buscá otro albergue o llamá al 911.' WHERE id='a1be000000000003' AND titulo='Escuela Augusto Roa Bastos'"), env.DB.prepare("INSERT OR IGNORE INTO avisos(id,tipo,categoria,titulo,detalle,zona,nombre,telefono,creado,vence,estado,por) VALUES('c0m0000000000003','comunicado',?,?,?,'','','','2026-12-23T14:21:00.000Z','2026-12-31T03:00:00.000Z','aprobado','bianca')").bind('Presidencia de la República', 'Declaran catástrofe climática en todo el país', 'El Decreto N.° 7387, del 23 de diciembre, dispone medidas para evacuaciones, rescates, asistencia, atención sanitaria y refugios, según ABC Color. No es una orden de evacuar Villa Hayes: seguí lo que indiquen la Municipalidad y la SEN. Emergencias: 911.'), AGUA_0846.map(([id, lat, lon]) => env.DB.prepare("INSERT OR IGNORE INTO reportes(id,tipo,moja,cm,lat,lon,fecha,creado,estado,revisado,comentario,por) VALUES(?,'llego',1,NULL,?,?,'2026-12-23','2026-12-23T11:46:00.000Z','confirmado',2,'Visto por el equipo a la mañana','bianca')").bind(id, lat, lon)), env.DB.prepare("UPDATE reportes SET tipo='llego' WHERE id LIKE 'agua23120846%' AND tipo='hay'"), BORDES.map(([id, lat, lon]) => env.DB.prepare("INSERT OR IGNORE INTO reportes(id,tipo,moja,cm,lat,lon,fecha,creado,estado,revisado,comentario,por) VALUES(?,'llego',1,NULL,?,?,'2026-12-23','2026-12-23T11:20:00.000Z','confirmado',2,'Visto por el equipo a las 8:20','bianca')").bind(id, lat, lon)), ALBERGUES.map(([id, titulo, zona, lat, lon, extra = '']) => env.DB.prepare("INSERT OR IGNORE INTO avisos(id,tipo,categoria,titulo,detalle,zona,nombre,telefono,creado,vence,estado,lat,lon,por) VALUES(?,'lugar','Albergue',?,?,?,'Lista del MEC','','2026-12-23T03:15:00.000Z','2027-01-06T03:00:00.000Z','aprobado',?,?,'bianca')").bind(id, titulo, AVISO_MEC + extra, zona, lat, lon)), CONTACTOS.map(([id, tel, detalle]) => env.DB.prepare("UPDATE avisos SET telefono=?,detalle=? WHERE id=? AND telefono=''").bind(tel, detalle, id)), PUNTOS_ALBERGUE.map(([id, zona, lat, lon]) => env.DB.prepare('UPDATE avisos SET zona=?,lat=?,lon=? WHERE id=? AND lat IS NULL').bind(zona, lat, lon, id))));
 })().catch(e => { listo = null; throw e });
@@ -126,14 +126,14 @@ const olvidar = req => { try { return caches.default.delete(new URL('/api/estado
 async function estado(req, env, ctx) {
   const cache = caches.default, llave = new Request(new URL('/api/estado', req.url).href), eq = galleta(req, 'equipo') ? await esEquipo(req, env) : null;
   if (!eq) { const g = await cache.match(llave); if (g) return g }
-  const [n, c, r, f, a] = await env.DB.batch([
+  const [n, c, r, f, a, l] = await env.DB.batch([
     env.DB.prepare('SELECT fecha,nivel FROM niveles ORDER BY fecha DESC LIMIT 200'), env.DB.prepare('SELECT clave,valor FROM config WHERE clave IN (\'modelo\')'),
     env.DB.prepare("SELECT id,tipo,cm,lat,lon,fecha,creado,estado,CASE WHEN revisado>=1 THEN comentario ELSE '' END comentario,revisado=2 eq FROM reportes WHERE estado='confirmado' OR (estado='pendiente' AND creado>?) ORDER BY creado DESC LIMIT 1500").bind(hace(72)),
     env.DB.prepare('SELECT id,reporte FROM fotos WHERE visible=1 ORDER BY creado DESC LIMIT 1500'),
-    env.DB.prepare("SELECT id,tipo,categoria,titulo,detalle,zona,nombre,telefono,lat,lon,creado,vence FROM avisos WHERE estado='aprobado' AND vence>? ORDER BY creado DESC LIMIT 400").bind(ahora())]);
+    env.DB.prepare("SELECT id,tipo,categoria,titulo,detalle,zona,nombre,telefono,lat,lon,creado,vence FROM avisos WHERE estado='aprobado' AND vence>? ORDER BY creado DESC LIMIT 400").bind(ahora()), env.DB.prepare(LECTURAS)]);
   const cfg = Object.fromEntries(c.results.map(x => [x.clave, JSON.parse(x.valor)])), por = {}; for (const x of f.results) (por[x.reporte] ??= []).push(x.id);
   const s = env.TURNSTILE_SITIO, pend = eq ? (await env.DB.prepare("SELECT (SELECT COUNT(*) FROM reportes WHERE estado='pendiente' OR (estado='confirmado' AND revisado=0))+(SELECT COUNT(*) FROM avisos WHERE estado='pendiente') n").first()).n : 0;
-  const res = json({ niveles: Object.fromEntries(n.results.map(x => [x.fecha, x.nivel])), modelo: cfg.modelo, reportes: r.results.map(x => ({ ...x, fotos: por[x.id] || [] })), avisos: a.results, equipo: eq ? { nombre: eq, pendientes: pend } : undefined, turnstile: s && !s.startsWith('PEGAR') ? s : undefined }, 200, eq ? {} : { 'cache-control': 'public, max-age=30' });
+  const res = json({ niveles: Object.fromEntries(n.results.map(x => [x.fecha, x.nivel])), lecturas: l.results, modelo: cfg.modelo, reportes: r.results.map(x => ({ ...x, fotos: por[x.id] || [] })), avisos: a.results, equipo: eq ? { nombre: eq, pendientes: pend } : undefined, turnstile: s && !s.startsWith('PEGAR') ? s : undefined }, 200, eq ? {} : { 'cache-control': 'public, max-age=30' });
   if (!eq) ctx.waitUntil(cache.put(llave, res.clone())); return res;
 }
 
@@ -242,8 +242,12 @@ async function decidir(req, env, yo) {
   await olvidar(req); return json({ ok: 1 });
 }
 async function nivel(req, env) {
-  const { fecha, nivel: n } = await cuerpo(req); if (!/^\d{4}-\d\d-\d\d$/.test(fecha) || fecha > hoyPy() || typeof n !== 'number' || !(n >= -3 && n <= 13)) throw new Fallo('Revisá la fecha y el nivel.');
-  await env.DB.prepare("INSERT INTO niveles VALUES(?,?,'equipo') ON CONFLICT(fecha) DO UPDATE SET nivel=excluded.nivel,origen='equipo'").bind(fecha, n).run(); await olvidar(req); try { await guardarCopia(env, BASE) } catch (e) { console.error('copia: ' + e.message) } return json({ ok: 1 });
+  const { fecha, nivel: n, hora = '07:00' } = await cuerpo(req); if (!/^\d{4}-\d\d-\d\d$/.test(fecha) || fecha > hoyPy() || typeof n !== 'number' || !(n >= -3 && n <= 13)) throw new Fallo('Revisá la fecha y el nivel.');
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(hora)) throw new Fallo('Poné la hora de la lectura.'); if (Date.parse(`${fecha}T${hora}:00-03:00`) > Date.now() + 3e5) throw new Fallo('Esa hora todavía no llegó. Revisá la fecha y la hora.');
+  /* se guardan todas las lecturas del día; el mapa usa la más tardía */
+  await env.DB.batch([env.DB.prepare("INSERT OR IGNORE INTO lecturas SELECT fecha,'07:00',nivel FROM niveles WHERE fecha=?1 AND NOT EXISTS(SELECT 1 FROM lecturas WHERE fecha=?1)").bind(fecha),
+    env.DB.prepare('INSERT INTO lecturas VALUES(?,?,?) ON CONFLICT(fecha,hora) DO UPDATE SET nivel=excluded.nivel').bind(fecha, hora, n),
+    env.DB.prepare("INSERT INTO niveles SELECT fecha,nivel,'equipo' FROM lecturas WHERE fecha=? ORDER BY hora DESC LIMIT 1 ON CONFLICT(fecha) DO UPDATE SET nivel=excluded.nivel,origen='equipo'").bind(fecha)]); await olvidar(req); try { await guardarCopia(env, BASE) } catch (e) { console.error('copia: ' + e.message) } return json({ ok: 1 });
 }
 /* Copia de un comunicado de una institución. Lo carga el equipo, siempre con vencimiento. */
 async function comunicado(req, env, yo) {

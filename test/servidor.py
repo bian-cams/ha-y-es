@@ -56,5 +56,8 @@ C=dict(institucion='Municipalidad de Villa Hayes',titulo='Calle cortada',detalle
 ve('comunicado cerrado',ir('POST','/api/equipo/comunicado',C)[0]==401); s,k,_,_=ir('POST','/api/equipo/comunicado',C,ck=E); ve('comunicado',s==201 and k['id'] in av(),(s,k)); ve('comunicado sin js',ir('POST','/api/equipo/comunicado',{**C,'enlace':'javascript:alert(1)'},ck=E)[0]==400); ve('comunicado vencido',ir('POST','/api/equipo/comunicado',{**C,'hasta':'2026-01-01'},ck=E)[0]==400)
 ve('comunicado no se denuncia',ir('POST','/api/avisos/denunciar',{'id':k['id']},ip=I(50))[0]==404); ve('público no crea comunicado',ir('POST','/api/avisos',{**A,'tipo':'comunicado'},ip=I(51))[0]==400); ir('POST','/api/equipo/decidir',{'clase':'aviso','id':k['id'],'accion':'rechazar'},ck=E); ve('comunicado quitado',k['id'] not in av())
 ve('copias cerradas',ir('GET','/api/equipo/copias')[0]==401); ve('copias',len(ir('GET','/api/equipo/copias',ck=E)[1]['copias'])>=3)
+ve('hora mala',ir('POST','/api/equipo/nivel',{'fecha':'2026-12-21','nivel':8.6,'hora':'25:00'},ck=E)[0]==400)
+ve('tarde',ir('POST','/api/equipo/nivel',{'fecha':'2026-12-20','nivel':8.36,'hora':'16:00'},ck=E)[0]==200); ve('mañana después de la tarde',ir('POST','/api/equipo/nivel',{'fecha':'2026-12-20','nivel':8.26,'hora':'07:00'},ck=E)[0]==200)
+_e=ir('GET','/api/estado?h=1',ck=E)[1]; ve('manda la última del día',_e['niveles']['2026-12-20']==8.36); ve('quedan las dos',len([l for l in _e['lecturas'] if l['fecha']=='2026-12-20'])==2)
 ve('nivel malo',ir('POST','/api/equipo/nivel',{'fecha':'2026-12-22','nivel':86.8},ck=E)[0]==400); ve('nivel',ir('POST','/api/equipo/nivel',{'fecha':'2026-12-21','nivel':8.5},ck=E)[0]==200)
 print(ok,'bien,',mal,'mal'); sys.exit(mal>0)
