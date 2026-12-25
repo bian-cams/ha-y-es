@@ -51,3 +51,12 @@ Se ubicó con el polideportivo, el cementerio y la curva de la Transchaco. Error
 - Agua clara en el campo al suroeste de Ciudad Nueva, contra la calle diagonal. Cargado: `campo20261223aerea` (-25.081939, -57.537499).
 - Al norte de esa calle diagonal (cerca de -25.0787, -57.5384) se ve pasto y casas sin agua a la vista. El mapa lo pinta con agua, igual que parte de San Roque. La calle parece frenar el agua.
 - No se cargó como seco: es una foto de lejos, los árboles tapan y el río subió después. Falta confirmarlo en el lugar.
+
+## Fotos aéreas del norte de la ciudad (publicadas el 25/12 cerca de las 11, sin hora exacta de la toma)
+
+Cuatro fotos calzadas sobre OpenStreetMap con cruces de calles. Error en los cruces usados: 5 a 15 m; más en los bordes de cada foto.
+
+- 21 puntos `aer2512…` en `src/index.js`: loteo de Río Verde, Villa Graciela, Fulgencio Yegros, av. Defensores del Chaco, borde sur de Ciudad Nueva y calles al oeste de la ruta.
+- La planta con tanques, al este de la ruta, está en parte con agua. La estación Petropar se ve seca detrás del muro.
+- El puente del camino al noreste de Villa Graciela asoma, con el camino tapado a los dos lados. Sin cargar: falta el punto exacto.
+- La Transchaco se ve con autos circulando. No se carga: su estado lo informan las autoridades.
