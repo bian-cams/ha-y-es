@@ -65,3 +65,8 @@ Cuatro fotos calzadas sobre OpenStreetMap con cruces de calles. Error en los cru
 
 - El relieve ahora llega hasta -24.995 (antes, -25.061). Misma fuente (Copernicus, vía Mapterhorn) y mismo tratamiento; en la franja compartida difiere 0,1 a 0,2 m del anterior.
 - Sin reportes en la zona: no está corregido. Usa el nivel de Asunción sin sumar la pendiente del río. No incluye lluvia ni tajamares.
+
+## Cantera junto a Vetorial (25/12)
+
+- Una foto aérea que mandó el equipo a las 15:25 muestra agua cayendo dentro del pozo desde el norte. Sin hora exacta de la toma.
+- Se pinta como recinto (`calles.js`) con el contorno del pozo según el relieve: es aproximado, la cantera cambió desde que se midió.
