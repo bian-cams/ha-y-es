@@ -57,6 +57,7 @@ const AGUA_0846 = [['agua2312084601', -25.1025627, -57.5278185], ['agua231208460
   ['agua2312085901', -25.0841119, -57.5292534], ['agua2312085902', -25.0829735, -57.5294509], ['agua2312085903', -25.0851680, -57.5324205], ['agua2312085904', -25.0845592, -57.5315015], ['agua2312085906', -25.0855518, -57.5337166]];
 
 /* Fotos aéreas publicadas el 25/12 cerca de las 11, ubicadas calle por calle sobre el mapa. Se cargan una sola vez. */
+const NOCHE = '2026-12-25T23:13:00.000Z', DE_NOCHE = 'Foto aérea publicada el 25 de diciembre a la noche. ';
 const AEREAS = [
   ['aer2512rv1', 'hay', -25.077671, -57.52545, 'Fulgencio Yegros con agua, a la altura de El Peñón.'],
   ['aer2512rv2', 'llego', -25.07842, -57.525951, 'Fulgencio Yegros: el agua llega hasta acá.'],
@@ -80,7 +81,24 @@ const AEREAS = [
   ['aer2512ds3', 'llego', -25.085212, -57.534424, 'El agua llega hasta acá.'],
   ['aer2512pl1', 'seco', -25.078687, -57.528596, 'Loteo de Río Verde: calle sin agua, al norte de la planta.'],
   ['aer2512pte', 'hay', -25.074915, -57.522320, 'Puente de la zona de Río Verde: el puente asoma, pero el camino está tapado a los dos lados.'],
-  ['aer2512canterac', 'hay', -25.085029, -57.513286, 'Cantera junto a Vetorial: el agua entró y cae dentro del pozo. No te acerques al borde, la tierra puede ceder.', '2026-12-25T18:25:00.000Z', 'Foto aérea recibida el 25 de diciembre. ']];
+  ['aer2512canterac', 'hay', -25.085029, -57.513286, 'Cantera junto a Vetorial: el agua entró y cae dentro del pozo. No te acerques al borde, la tierra puede ceder.', '2026-12-25T18:25:00.000Z', 'Foto aérea recibida el 25 de diciembre. '],
+  ['noc2512cq1', 'llego', -25.055626, -57.533074, 'Camino a la cantera, al este de la Transchaco: el agua tapa el camino desde acá.', NOCHE, DE_NOCHE],
+  ['noc2512cq2', 'hay', -25.055038, -57.53169, 'Camino a la cantera, al este de la Transchaco: el camino está tapado.', NOCHE, DE_NOCHE],
+  ['noc2512cq3', 'llego', -25.052907, -57.52914, 'Camino a la cantera, al este de la Transchaco: del otro lado, el agua llega hasta acá.', NOCHE, DE_NOCHE],
+  ['noc2512lo1', 'llego', -25.056897, -57.532674, 'Loteo camino a la cantera, al este de la Transchaco: el agua llega hasta esta parte de la calle.', NOCHE, DE_NOCHE],
+  ['noc2512lo2', 'llego', -25.058014, -57.531993, 'Loteo camino a la cantera, al este de la Transchaco: el agua llega hasta esta parte de la calle.', NOCHE, DE_NOCHE],
+  ['noc2512lo3', 'llego', -25.059724, -57.530949, 'Loteo camino a la cantera, al este de la Transchaco: el agua llega hasta cerca de la última calle.', NOCHE, DE_NOCHE],
+  ['noc2512lo4', 'llego', -25.054443, -57.532223, 'Loteo camino a la cantera, al este de la Transchaco: el agua llega hasta acá, al norte del camino.', NOCHE, DE_NOCHE],
+  ['noc2512lo5', 'hay', -25.056881, -57.531089, 'Loteo camino a la cantera, al este de la Transchaco: casas con agua.', NOCHE, DE_NOCHE],
+  ['noc2512lo6', 'hay', -25.057929, -57.531266, 'Loteo camino a la cantera, al este de la Transchaco: casas con agua.', NOCHE, DE_NOCHE],
+  ['noc2512ctr', 'hay', -25.04825, -57.522132, 'Cantera camino a Costa: el agua cae en cascada dentro del pozo. No te acerques al borde, la tierra puede ceder.', NOCHE, DE_NOCHE],
+  ['noc2512sl2', 'llego', -25.101599, -57.526297, 'El agua llega hasta esta parte de la calle, entre 3 de Febrero y Rodríguez de Francia.', NOCHE, DE_NOCHE],
+  ['noc2512sl4', 'hay', -25.101604, -57.524356, 'Benjamín Aceval: calle y casas con agua.', NOCHE, DE_NOCHE],
+  ['noc2512bo1', 'llego', -25.103411, -57.529028, 'Al lado de la cancha: el agua llega hasta esta parte de la calle.', NOCHE, DE_NOCHE],
+  ['noc2512bo2', 'llego', -25.103906, -57.530077, 'El agua llega hasta el final de esta calle.', NOCHE, DE_NOCHE],
+  ['noc2512bo3', 'llego', -25.102902, -57.528189, 'Al lado de la cancha: el agua llega hasta esta parte de la calle.', NOCHE, DE_NOCHE],
+  ['noc2512bo4', 'hay', -25.103361, -57.52843, 'Edificio con patio al lado de la cancha: con agua adentro y alrededor.', NOCHE, DE_NOCHE],
+  ['noc2512bo5', 'hay', -25.104977, -57.52825, 'Casas con agua.', NOCHE, DE_NOCHE]];
 
 /* La primera vez que alguien abre el sitio se crean solas las tablas, los puntos iniciales y el secreto que firma las cookies. */
 let listo = null, SECRETO = '';
