@@ -74,6 +74,7 @@ Cuatro fotos calzadas sobre OpenStreetMap con cruces de calles. Error en los cru
 ## Fotos aéreas publicadas el 25/12 a la noche
 
 - 17 puntos (`noc2512…`): loteo y camino a la cantera al este de la Transchaco (cerca de -25.057, -57.531), Santa Librada, y la zona de la cancha al sur de la avenida Insaurralde. Ubicados superponiendo cada foto con una imagen satelital; error estimado de 10 a 20 m.
-- No se sabe la hora de la toma; por la luz parece el final de la tarde. No se cargaron puntos secos por eso.
+- El equipo confirmó (25/12, 20:44) que son de esa tarde; sin hora exacta. Después se sumaron 9 puntos, 4 de ellos secos.
 - La cantera de estas fotos es otra (-25.048, -57.522), no la que está junto a Vetorial.
-- El edificio con patio inundado junto a la cancha parece ser el CAIPI Semillas del Futuro: falta que el equipo lo confirme.
+- El edificio con patio inundado junto a la cancha es el CAIPI Semillas del Futuro, confirmado por el equipo.
+- Las fotos no se publican.
