@@ -60,3 +60,8 @@ Cuatro fotos calzadas sobre OpenStreetMap con cruces de calles. Error en los cru
 - La planta con tanques, al este de la ruta, está en parte con agua. La estación Petropar se ve seca detrás del muro.
 - El puente del camino al noreste de Villa Graciela asoma, con el camino tapado a los dos lados. El equipo confirmó que está en la zona de Río Verde. Cargado: `aer2512pte` (-25.074915, -57.522320), con unas decenas de metros de error.
 - La Transchaco se ve con autos circulando. No se carga: su estado lo informan las autoridades.
+
+## Costa: agua calculada por altura (25/12)
+
+- El relieve ahora llega hasta -24.995 (antes, -25.061). Misma fuente (Copernicus, vía Mapterhorn) y mismo tratamiento; en la franja compartida difiere 0,1 a 0,2 m del anterior.
+- Sin reportes en la zona: no está corregido. Usa el nivel de Asunción sin sumar la pendiente del río. No incluye lluvia ni tajamares.

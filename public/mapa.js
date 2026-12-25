@@ -1,6 +1,6 @@
 /* Mapa: terreno abajo, agua en el medio (WebGL), puntos arriba. Todo se mide en celdas del relieve (DEM). */
 const Mapa=(()=>{
-const $=i=>document.getElementById(i),D=DEM,LIM=[0,-424,D.w,D.h],est={cx:200,cy:190,s:4,relieve:true};
+const $=i=>document.getElementById(i),D=DEM,LIM=[0,0,D.w,D.h],est={cx:200,cy:614,s:4,relieve:true};
 let caja,cb,cg,ct,xb,xt,gl,U={},tF,tC,agua=null,cauce=null,ancho=1,alto=1,dpr=1,pad=[0,0,0,0],raf=0,al=()=>{},alMover=()=>{},marca=false;
 const img=(f,ok)=>{const i=new Image();i.onload=()=>{i.ok=1;ok&&ok(i);pedir()};i.src=f;return i};let terreno,osm=null;
 const ruta=new Path2D(RUTAG),rutaF=new Path2D(RUTAF);let rec=[],mur=[];
@@ -38,8 +38,6 @@ function dibujar(){raf=0;if(!caja||!ancho)return;fijar();const{s,cx,cy}=est,T=x=
 xb.setTransform(1,0,0,1,0,0);xb.fillStyle='#f5f3ec';xb.fillRect(0,0,cb.width,cb.height);T(xb);xb.imageSmoothingQuality='high';
 for(const o of osm)if(o.i.ok){const M=o.m,e=D.n/M.n;xb.drawImage(o.i,M.x*e-D.x,M.y*e-D.y,M.w*e,M.h*e)}
 if(est.relieve&&terreno.ok){xb.globalCompositeOperation='multiply';xb.drawImage(terreno,0,0,D.w,D.h);xb.globalCompositeOperation='source-over'}
-/* al norte del relieve (Costa) no se calcula agua: va rayado para que no parezca seco */
-if((cy-alto/2/s)<0){xb.save();xb.beginPath();xb.rect(0,LIM[1],D.w,-LIM[1]);xb.clip();xb.strokeStyle='#5b586a26';xb.lineWidth=2/s;const p=13/s,a=cx-ancho/2/s,b=cx+ancho/2/s,u=Math.max(LIM[1],cy-alto/2/s),v=Math.min(0,cy+alto/2/s);xb.beginPath();for(let q=Math.floor((a+u)/p)*p;q<b+v+p;q+=p){xb.moveTo(q-u,u);xb.lineTo(q-v,v)}xb.stroke();xb.restore();xb.strokeStyle='#5b586a';xb.lineWidth=2/s;xb.setLineDash([8/s,6/s]);xb.beginPath();xb.moveTo(0,0);xb.lineTo(D.w,0);xb.stroke();xb.setLineDash([])}
 if(agua?.F){if(gl){gl.viewport(0,0,cg.width,cg.height);gl.uniform2f(U.c,cx,cy);gl.uniform2f(U.r,cg.width,cg.height);gl.uniform1f(U.s,s);gl.uniform1f(U.dp,dpr);gl.uniform1f(U.H,agua.H-Z0);gl.uniform1f(U.H0,agua.H0-Z0);gl.uniform1f(U.modo,1);gl.drawArrays(gl.TRIANGLES,0,3)}else{const x=plano||(plano=cg.getContext('2d'));x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cg.width,cg.height);T(x);x.drawImage(aguaPlana(),0,0)}}
  /* la Transchaco va en gris y por encima del agua: este mapa no informa su estado */
 xt.setTransform(1,0,0,1,0,0);xt.clearRect(0,0,ct.width,ct.height);T(xt);xt.lineJoin='round';xt.lineCap='butt';if(agua){xt.globalAlpha=agua.H<agua.H0-.004?.4:1;xt.setLineDash([]);for(const r of rec){xt.fillStyle='#6eccd4d6';xt.fill(r);xt.strokeStyle='#edfffccc';xt.lineWidth=1.5/s;xt.stroke(r)}xt.globalAlpha=1}
@@ -59,6 +57,6 @@ if(performance.now()-tt<60&&Math.hypot(...vel)>.25&&!matchMedia('(prefers-reduce
 caja.addEventListener('wheel',e=>{e.preventDefault();const r=caja.getBoundingClientRect();zoom(Math.exp(-e.deltaY*(e.deltaMode?18:1)/(e.ctrlKey?160:420)),e.clientX-r.left,e.clientY-r.top)},{passive:false});
 caja.addEventListener('keydown',e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(e.target.closest('.pin')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();al(e.target.closest('.pin').dataset,null)}else if(k){e.preventDefault();est.cx+=k[0]*70/est.s;est.cy+=k[1]*70/est.s;pedir()}else if(e.key==='+')zoom(1.35);else if(e.key==='-')zoom(1/1.35)});caja.addEventListener('dragstart',e=>e.preventDefault())}
 return{est,ir,zoom,pins,verRelieve,agua:ponerAgua,recintos(L){rec=L.map(p=>new Path2D('M'+p.map(q=>q.join(' ')).join('L')+'Z'));pedir()},muros(L){mur=L.map(l=>new Path2D('M'+l.map(q=>aCelda(...q).join(' ')).join('L')));pedir()},aCelda,aLL,marcar:v=>marca=v,margen(p){pad=p;pedir()},
- iniciar(id,tocar){caja=$(id);al=tocar;[cb,cg,ct]=caja.querySelectorAll('canvas');xb=cb.getContext('2d');xt=ct.getContext('2d');terreno=img('sombra.webp');osm=Object.values(MAPS).map(m=>({m,i:img(m.f)}));cauce=img('cauce.webp',subirCauce);try{iniGL()}catch(e){console.warn(e);gl=null;const n=cg.cloneNode();cg.replaceWith(n);cg=n}
+ iniciar(id,tocar){caja=$(id);al=tocar;[cb,cg,ct]=caja.querySelectorAll('canvas');xb=cb.getContext('2d');xt=ct.getContext('2d');terreno=img('sombra2.webp');osm=Object.values(MAPS).map(m=>({m,i:img(m.f)}));cauce=img('cauce2.webp',subirCauce);try{iniGL()}catch(e){console.warn(e);gl=null;const n=cg.cloneNode();cg.replaceWith(n);cg=n}
  cg.addEventListener('webglcontextlost',e=>e.preventDefault());cg.addEventListener('webglcontextrestored',()=>{iniGL();if(agua?.F)ponerAgua(agua)});gestos();
  new ResizeObserver(()=>{ancho=caja.clientWidth;alto=caja.clientHeight;dpr=Math.min(2,devicePixelRatio||1);for(const c of[cb,cg,ct]){c.width=ancho*dpr;c.height=alto*dpr}pedir()}).observe(caja)}}})();

@@ -10,7 +10,7 @@ const Z=[
 {id:'pr',n:'Pa\'i Roberto',m:'casco',ll:[-25.0932,-57.5437],s:'nd',t:'Queda sobre el bajo del río Confuso.'},
 {id:'cn',n:'Ciudad Nueva',m:'casco',ll:[-25.0785,-57.5345],s:'nd',t:'En fotos aéreas publicadas el 25 de diciembre se ve agua en las calles del borde sur, cerca de la ruta. Más adentro se ven calles secas. El plan urbano dice que una parte se inunda cada dos años.'},
 {id:'sr',n:'San Roque',m:'casco',ll:[-25.0800,-57.5427],s:'nd',t:'El arroyo Pañete Syry desborda sobre barrios de este lado de la ruta PY09.'},
-{id:'cst',n:'Costa',m:'costa',ll:[-25.0285,-57.5560],r:1500,s:'nd',t:'Entre Villa Hayes y Benjamín Aceval, a los dos lados de la ruta. Acá el mapa todavía no calcula el agua: solo muestra lo que reportan los vecinos. Que no haya reportes no quiere decir que esté seco.'},
+{id:'cst',n:'Costa',m:'costa',ll:[-25.0285,-57.5560],r:1500,solo:1,s:'nd',t:'Entre Villa Hayes y Benjamín Aceval, a los dos lados de la ruta. Según la altura del terreno, el agua entraría por el bajo del río Verde, al este. La parte junto a la ruta es más alta, pero todavía faltan reportes de vecinos para confirmarlo.'},
 {id:'cg',n:'Costa Guazú y Saladillo',s:'nd',t:'El plan urbano los marca como inundables en crecidas de las que ocurren cada 50 a 100 años, y esta se acerca al récord de 1983. Verificar primero. Falta ubicarlos en el mapa.'},
 {id:'ind',n:'Zona industrial',m:'casco',ll:[-25.08796,-57.51151],s:'nd',t:'El plan urbano ubica la zona industrial entera dentro del humedal inundable. El pin marca la planta junto al río.'},
 {id:'cos',n:'Costanera y calles junto al río',m:'casco',ll:[-25.09964,-57.51974],r:700,s:'agua',t:'Primera línea frente al río, desde el norte de la costanera hasta el final de Av. Wilfrido Insaurralde.'},
