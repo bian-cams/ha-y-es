@@ -78,7 +78,8 @@ const AEREAS = [
   ['aer2512ds1', 'llego', -25.084602, -57.532755, 'El agua llega hasta esta parte de la calle.'],
   ['aer2512ds2', 'hay', -25.084515, -57.534058, 'Calle con agua, al lado de un edificio de techo rojo.'],
   ['aer2512ds3', 'llego', -25.085212, -57.534424, 'El agua llega hasta acá.'],
-  ['aer2512pl1', 'seco', -25.078687, -57.528596, 'Loteo de Río Verde: calle sin agua, al norte de la planta.']];
+  ['aer2512pl1', 'seco', -25.078687, -57.528596, 'Loteo de Río Verde: calle sin agua, al norte de la planta.'],
+  ['aer2512pte', 'hay', -25.074915, -57.522320, 'Puente de la zona de Río Verde: el puente asoma, pero el camino está tapado a los dos lados.']];
 
 /* La primera vez que alguien abre el sitio se crean solas las tablas, los puntos iniciales y el secreto que firma las cookies. */
 let listo = null, SECRETO = '';

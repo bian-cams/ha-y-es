@@ -56,7 +56,7 @@ Se ubicó con el polideportivo, el cementerio y la curva de la Transchaco. Error
 
 Cuatro fotos calzadas sobre OpenStreetMap con cruces de calles. Error en los cruces usados: 5 a 15 m; más en los bordes de cada foto.
 
-- 21 puntos `aer2512…` en `src/index.js`: loteo de Río Verde, Villa Graciela, Fulgencio Yegros, av. Defensores del Chaco, borde sur de Ciudad Nueva y calles al oeste de la ruta.
+- 22 puntos `aer2512…` en `src/index.js`: loteo de Río Verde, Villa Graciela, Fulgencio Yegros, av. Defensores del Chaco, borde sur de Ciudad Nueva y calles al oeste de la ruta.
 - La planta con tanques, al este de la ruta, está en parte con agua. La estación Petropar se ve seca detrás del muro.
-- El puente del camino al noreste de Villa Graciela asoma, con el camino tapado a los dos lados. Sin cargar: falta el punto exacto.
+- El puente del camino al noreste de Villa Graciela asoma, con el camino tapado a los dos lados. El equipo confirmó que está en la zona de Río Verde. Cargado: `aer2512pte` (-25.074915, -57.522320), con unas decenas de metros de error.
 - La Transchaco se ve con autos circulando. No se carga: su estado lo informan las autoridades.
