@@ -93,12 +93,18 @@ async function limite(env, clave, max, seg) {
   const r = await env.DB.prepare('INSERT INTO limites VALUES(?1,1,?2) ON CONFLICT(clave) DO UPDATE SET n=CASE WHEN vence<?3 THEN 1 ELSE n+1 END, vence=CASE WHEN vence<?3 THEN ?2 ELSE vence END RETURNING n').bind(clave, t + seg, t).first();
   if (r.n > max) throw new Fallo('Recibimos muchos envíos desde tu conexión. Probá más tarde.', 429);
 }
+async function dosVeces(que, f) { // un tropiezo de un segundo no tiene que costarle el reporte a nadie
+  try { return await f() } catch (e) { console.error(que + ', primer intento: ' + e.message); await new Promise(k => setTimeout(k, 400)); return f() }
+}
 async function humano(req, env, reto) {
   if (local(req) && env.PRUEBAS === '1') return;
   if (!env.TURNSTILE_SECRETO) throw new Fallo('El sitio todavía no está configurado.', 503);
   if (typeof reto === 'string' && reto && reto.length < 3000) {
-    const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ secret: env.TURNSTILE_SECRETO, response: reto, remoteip: req.headers.get('cf-connecting-ip') || undefined }) });
-    const j = await r.json().catch(() => ({})); if (j.success === true && j.hostname === new URL(req.url).hostname) return;
+    /* si la comprobación no contesta se repite una vez, con la misma clave para que el control no cuente como usado */
+    const datos = JSON.stringify({ secret: env.TURNSTILE_SECRETO, response: reto, remoteip: req.headers.get('cf-connecting-ip') || undefined, idempotency_key: crypto.randomUUID() });
+    let j; try { j = await dosVeces('control', async () => { const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: datos, signal: AbortSignal.timeout(6000) }); if (r.status >= 500) throw new Error('respondió ' + r.status); return r.json() }) }
+    catch { throw new Fallo('El control de personas no responde. Probá de nuevo en un minuto.', 503) }
+    if (j.success === true && j.hostname === new URL(req.url).hostname) return;
   }
   throw new Fallo('No pudimos comprobar que sos una persona. Esperá el control y probá de nuevo.', 403);
 }
@@ -121,7 +127,7 @@ async function esEquipo(req, env) { // devuelve el nombre de quien entró, o nul
   const [v, n, f] = galleta(req, 'equipo').split('.'), E = equipo(env); if (!/^\d{10}$/.test(v || '') || !f || !Object.hasOwn(E, n) || +v <= Date.now() / 1000) return null;
   return igual(f, await firma(env, 'equipo:' + v + n, E[n])) ? n : null;
 }
-const olvidar = req => { try { return caches.default.delete(new URL('/api/estado', req.url).href) } catch { } };
+const olvidar = async req => { try { await caches.default.delete(new URL('/api/estado', req.url).href) } catch (e) { console.error('caché: ' + e.message) } };
 
 async function estado(req, env, ctx) {
   const cache = caches.default, llave = new Request(new URL('/api/estado', req.url).href), eq = galleta(req, 'equipo') ? await esEquipo(req, env) : null;
@@ -154,11 +160,12 @@ async function reportar(req, env) {
   }
   if (limpias.length) await limite(env, 'fotos-del-dia', 300, 86400); // techo general, para que nadie llene el depósito
   const id = azar(8), t = ahora(), moja = MOJA[d.tipo], fotos = limpias.map(j => ({ id: azar(16), j })), revisado = nota || fotos.length ? 0 : 1;
-  for (const f of fotos) await env.FOTOS.put(f.id, f.j);
-  await env.DB.batch([env.DB.prepare('INSERT INTO reportes(id,tipo,moja,cm,lat,lon,fecha,creado,revisado,comentario,persona,red) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').bind(id, d.tipo, moja, cm, +lat.toFixed(6), +lon.toFixed(6), hoyPy(), t, revisado, nota, q.persona, q.red), ...fotos.map(f => env.DB.prepare('INSERT INTO fotos VALUES(?,?,0,?)').bind(f.id, id, t))]);
+  for (const f of fotos) await dosVeces('foto', () => env.FOTOS.put(f.id, f.j));
+  await dosVeces('guardar', () => env.DB.batch([env.DB.prepare('INSERT INTO reportes(id,tipo,moja,cm,lat,lon,fecha,creado,revisado,comentario,persona,red) VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING').bind(id, d.tipo, moja, cm, +lat.toFixed(6), +lon.toFixed(6), hoyPy(), t, revisado, nota, q.persona, q.red), ...fotos.map(f => env.DB.prepare('INSERT INTO fotos VALUES(?,?,0,?) ON CONFLICT(id) DO NOTHING').bind(f.id, id, t))]));
+  /* Desde acá el reporte ya está guardado: si algo falla, queda pendiente para el equipo y a la persona no se le muestra un error. */
   /* Dos personas distintas, desde conexiones distintas, a menos de 150 m en 48 h. Solo para "hay agua": dar por seca una zona lo decide el equipo. */
-  let est = 'pendiente'; if (moja) { const L = await parecidos(env, { id, lat, lon, moja, persona: q.persona, red: q.red }), malos = await rechazos(env, [q.persona, ...L.map(x => x.persona)]), B = L.filter(x => !malos.has(x.persona));
-    if (B.length && !malos.has(q.persona) && await cercaDeAgua(env, { lat, lon })) { est = 'confirmado'; await env.DB.prepare("UPDATE reportes SET estado='confirmado' WHERE estado='pendiente' AND id IN (SELECT value FROM json_each(?))").bind(JSON.stringify([id, ...B.map(x => x.id)])).run() } }
+  let est = 'pendiente'; if (moja) try { const L = await parecidos(env, { id, lat, lon, moja, persona: q.persona, red: q.red }), malos = await rechazos(env, [q.persona, ...L.map(x => x.persona)]), B = L.filter(x => !malos.has(x.persona));
+    if (B.length && !malos.has(q.persona) && await cercaDeAgua(env, { lat, lon })) { await env.DB.prepare("UPDATE reportes SET estado='confirmado' WHERE estado='pendiente' AND id IN (SELECT value FROM json_each(?))").bind(JSON.stringify([id, ...B.map(x => x.id)])).run(); est = 'confirmado' } } catch (e) { console.error('confirmar ' + id + ': ' + e.message) }
   await olvidar(req); return json({ id, estado: est }, 201, q.cab);
 }
 async function parecidos(env, p) {
@@ -171,7 +178,7 @@ async function cercaDeAgua(env, p) {
   return results.some(x => metros(x, p) < CERCA);
 }
 async function rechazos(env, L) { // quien ya tuvo 2 reportes rechazados en la semana deja de sumar confirmaciones
-  const u = [...new Set(L)]; const { results } = await env.DB.prepare(`SELECT persona FROM reportes WHERE estado='rechazado' AND creado>? AND persona IN (${u.map(() => '?')}) GROUP BY persona HAVING COUNT(*)>=2`).bind(hace(168), ...u).all(); return new Set(results.map(x => x.persona));
+  const u = JSON.stringify([...new Set(L)]); /* va como un solo dato: la base acepta hasta 100 por consulta */ const { results } = await env.DB.prepare(`SELECT persona FROM reportes WHERE estado='rechazado' AND creado>? AND persona IN (SELECT value FROM json_each(?)) GROUP BY persona HAVING COUNT(*)>=2`).bind(hace(168), u).all(); return new Set(results.map(x => x.persona));
 }
 
 async function avisar(req, env) {
