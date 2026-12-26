@@ -69,7 +69,7 @@ const V=o.slice(),c=document.createElement('canvas');c.width=w;c.height=DEM.h;co
 Mapa.agua({F:V,S:SC,H:alto(lvl),H0:alto(now())})}
 const enHoy=()=>Math.abs(lvl-now())<.006,SWA='linear-gradient(90deg,#6fccd4,#2a8fb0)',RY=c=>`repeating-linear-gradient(135deg,${c} 0 3px,transparent 3px 6px)`;
 Mapa.muros(MUROS.filter(w=>w.l).map(w=>w.l));
-function clave(){const d=lvl-now(),L=[[SWA,d<-.006?'Seguiría con agua':'Con agua hoy']];if(d>.006)L.push(['#f55c4c','Se inundaría'],[RY('#fa7861'),'En duda']);if(d<-.006)L.push([RY('#b59a78'),'Se secaría']);L.push(['repeating-linear-gradient(90deg,#6b6876 0 7px,#cfcdd6 7px 10px)','Ruta sin datos'],['radial-gradient(circle at 50% 50%,#f0c98a 0 2px,transparent 2.5px) 0 0/7px 100%,#7a4a1e','Contención']);$('key').innerHTML=L.map(([k,t])=>`<span><i class="sw" style="background:${k}"></i>${t}</span>`).join('')}
+function clave(){const d=lvl-now(),L=[[SWA,d<-.006?'Seguiría con agua':'Con agua hoy']];if(d>.006)L.push(['#f55c4c','Se inundaría'],[RY('#fa7861'),'En duda']);if(d<-.006)L.push([RY('#b59a78'),'Se secaría']);L.push(['repeating-linear-gradient(90deg,#6b6876 0 7px,#cfcdd6 7px 10px)','Ruta sin datos']);$('key').innerHTML=L.map(([k,t])=>`<span><i class="sw" style="background:${k}"></i>${t}</span>`).join('')}
 function altura(la,lo){const h=med(ELEV,la,lo,1);if(h==null)return'';const H=alto(now()),F=alto(peak()),d=h-F;return`Altura aproximada: ${m1(h)} m. El agua está hoy a unos ${m1(H)} m y en 7 días podría llegar a ${m1(F)} m. ${h<=H?'Este lugar es más bajo que el agua de hoy.':d<=0?'Este lugar queda por debajo de ese máximo.':d<2?`Queda ${m1(d)} m por encima, un margen que el error puede borrar.`:`Queda ${m1(d)} m por encima.`}`}
 
 /* ---- reportes ---- */

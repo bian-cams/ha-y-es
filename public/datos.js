@@ -29,5 +29,5 @@ function delaunay(P){const n=P.length;if(n<3)return[];const V=[...P,[-1e5,-1e5],
 for(let i=0;i<n;i++){const bad=T.filter(t=>(V[i][0]-t.x)**2+(V[i][1]-t.y)**2<t.r),E={};for(const t of bad)for(const[a,b]of[[0,1],[1,2],[2,0]]){const k=[t.t[a],t.t[b]].sort((x,y)=>x-y).join();E[k]=(E[k]||0)+1}T=T.filter(t=>!bad.includes(t));for(const k in E)if(E[k]===1){const m=mk(...k.split(',').map(Number),i);if(m)T.push(m)}}return T.map(t=>t.t).filter(t=>t.every(i=>i<n))}
 /* Defensas contra el agua que se están armando, según el equipo (23/12). Solo se muestran: el cálculo del agua no las tiene en cuenta.
    l: trazado aproximado. Sin l, solo se conoce el lugar. */
-const MUROS=[{id:'gob',n:'Bolsas de arena: Gobernación',ll:[-25.097935,-57.519388],l:[[-25.097500,-57.519092],[-25.097660,-57.518829],[-25.097759,-57.518893],[-25.098425,-57.519460],[-25.098318,-57.519619]],t:'Bolsas de arena a lo largo de la costanera, sobre parte de la calle España y en la esquina con Laudo Hayes.'},
-{id:'pet',n:'Muro de contención: Petropar',ll:[-25.082570,-57.530200],l:[[-25.082558,-57.529868],[-25.082569,-57.529777],[-25.082572,-57.529684]],t:'Se está armando al norte de la estación, en la calle corta que une Fulgencio Yegros con la Transchaco. No está sobre la ruta. El 23 de diciembre la estación estaba seca, pero rodeada de agua. El mapa la pinta con agua porque no llega a ese detalle.'}];
+/* 26/12: el agua sobrepasó los dos (Gobernación y Petropar), según el equipo; ya no se muestran */
+const MUROS=[];

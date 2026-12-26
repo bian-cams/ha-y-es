@@ -30,6 +30,8 @@ Tramo aproximado: de -25.09858, -57.51948 a -25.09939, -57.52012.
 
 ## Muros de contención (23/12, 13:14)
 
+**26/12, 9:10: el equipo avisó que el agua ya los sobrepasó. Se sacaron del mapa los dos.**
+
 - **Gobernación:** bolsas de arena al frente y a la izquierda. En la historia vista a las 13:14 (subida unos 42 minutos antes) hay agua en la calle, del otro lado de las bolsas, y la vereda está seca. Trazado dibujado por el equipo: toda la cuadra de la costanera, parte de España y la esquina con Laudo Hayes.
 - **Petropar:** muro al norte de la estación, en la calle corta entre Fulgencio Yegros y la Transchaco, sin pisar la ruta (dibujado por el equipo).
 - En el mapa están en `MUROS` (`public/datos.js`). El cálculo del agua no los tiene en cuenta.
