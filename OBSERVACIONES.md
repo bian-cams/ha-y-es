@@ -109,3 +109,9 @@ Cuatro fotos calzadas sobre OpenStreetMap con cruces de calles. Error en los cru
 - Nueva Esperanza: agua en gran parte de la calle principal y alrededor de varias casas; el lado alto se ve seco.
 - Pa'i Roberto: sin agua entre las casas; en el camino del borde, el agua está a unos 140 m de la primera esquina.
 - El barrio Pa'i Roberto usa un radio de 250 m (`r` en `datos.js`): con 350 m, el punto del camino (`pr1`, a unos 340 m) lo hacía figurar "Con agua" con las casas secas.
+
+## Errores del servidor del 24 y 25/12 (arreglado el 27/12)
+
+- 111 errores en `preparar`: cada servidor nuevo repetía todas las cargas de datos antes de contestar, y si la base fallaba en ese momento el pedido se perdía. No se conoce el mensaje original de la base.
+- Ahora solo se espera una lectura (con hasta 3 intentos). Las cargas van aparte (`ponerAlDia`), una vez por cada cambio de `AEREAS`, con una huella en `config`. Si la base no contesta, la página muestra la última copia buena (hasta 6 horas) y avisa la hora.
+- El registro ahora dice qué paso falló y el mensaje de la base. Pruebas con fallas provocadas: `test/base.test.js`.

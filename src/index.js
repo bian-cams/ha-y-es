@@ -21,6 +21,7 @@ const CAB = { 'content-type': 'application/json; charset=utf-8', 'cache-control'
 const json = (d, s = 200, h = {}) => new Response(JSON.stringify(d), { status: s, headers: { ...CAB, ...h } });
 const local = req => ['localhost', '127.0.0.1'].includes(new URL(req.url).hostname);
 
+/* Las listas que siguen, hasta AGUA_0846, ya se cargaron en la base antes del 26/12 y quedan como registro: no se vuelven a cargar. */
 const INICIALES = [
   ['c0m0000000000001', 'Gobernación de Presidente Hayes', 'Limpieza de embalsado bajo el puente del río Confuso', 'Miércoles 23 de diciembre. Se pide circular con precaución, porque va a haber gente trabajando en la zona.', '2026-12-24T03:00:00.000Z'],
   ['c0m0000000000002', 'Municipalidad de Villa Hayes', 'Avda. Defensores del Chaco (callejón): no circular con autos bajos, motos ni vehículos livianos', 'El agua avanzó sobre la calzada. Hay riesgo de desperfectos mecánicos y de seguridad vial. Se pide usar calles alternativas y circular con extrema precaución.', '2026-12-25T03:00:00.000Z']];
@@ -162,30 +163,42 @@ const AEREAS = [
   ['aer2712pr2', 'seco', -25.095147, -57.543451, "Pa'i Roberto: esquina sin agua.", HOY27, DE_27],
   ['aer2712pr3', 'seco', -25.094388, -57.544512, "Pa'i Roberto: calle sin agua.", HOY27, DE_27]];
 
-/* La primera vez que alguien abre el sitio se crean solas las tablas, los puntos iniciales y el secreto que firma las cookies. */
-let listo = null, SECRETO = '';
+/* Los errores que se van solos se repiten; el límite diario del plan no, porque dura hasta las 21:00 de Paraguay. */
+const espera = ms => new Promise(k => setTimeout(k, ms)), limiteDiario = e => /daily row|exceeded D1/i.test(e?.message || '');
+async function insistir(que, f, veces = 3) {
+  for (let i = 1; ; i++) try { return await f() } catch (e) { console.error(`${que}, intento ${i}: ${e.message}`); if (i >= veces || limiteDiario(e)) throw e; await espera(250 * i * i) }
+}
+/* Para atender a alguien solo hace falta el secreto que firma las cookies: una lectura. Si no hay tablas, se crean.
+   Las cargas de datos van aparte (ponerAlDia), sin hacer esperar a nadie y sin tumbar el sitio si fallan. */
+let listo = null, SECRETO = '', puesta = '', alDia = false, poniendo = null, noAntes = 0;
 const preparar = env => listo ??= (async () => {
-  const lee = () => env.DB.prepare("SELECT valor FROM config WHERE clave='secreto'").first(); let f = null;
-  try { f = await lee() } catch {
+  const lee = async () => { const { results } = await env.DB.prepare("SELECT clave,valor FROM config WHERE clave IN ('secreto','datos')").all(), c = Object.fromEntries(results.map(x => [x.clave, x.valor])); puesta = c.datos || ''; return c.secreto };
+  let f, nueva = false;
+  f = await insistir('leer el secreto', async () => { try { return await lee() } catch (e) { if (/no such table/i.test(e.message)) { nueva = true; return null } throw e } });
+  if (nueva) {
     const sql = (TABLAS + '\n' + PUNTOS).replace(/^--.*$/gm, '').split(/;\s*(?:\n|$)/).map(x => x.trim()).filter(Boolean);
     try { await env.DB.batch(sql.map(x => env.DB.prepare(x))) } catch (e) { console.warn('otra visita ya creó las tablas', e.message) }
+    await env.DB.batch(TABLAS_MAS.map(x => env.DB.prepare(x)));
   }
   if (!f) { await env.DB.prepare("INSERT OR IGNORE INTO config VALUES('secreto',?)").bind(azar(32)).run(); f = await lee() }
-  SECRETO = f.valor;
-  await env.DB.batch([env.DB.prepare('CREATE TABLE IF NOT EXISTS copias(hecho TEXT PRIMARY KEY, fecha TEXT NOT NULL, nivel REAL NOT NULL, dias TEXT NOT NULL)'), env.DB.prepare('CREATE TABLE IF NOT EXISTS lecturas(fecha TEXT NOT NULL, hora TEXT NOT NULL, nivel REAL NOT NULL, PRIMARY KEY(fecha,hora))'), ...LECTURAS_VIEJAS.map(x => env.DB.prepare('INSERT OR IGNORE INTO lecturas VALUES(?,?,?)').bind(...x)), ...COPIAS_VIEJAS.map(x => env.DB.prepare('INSERT OR IGNORE INTO copias VALUES(?,?,?,?)').bind(...x))]);
-  /* los dos primeros comunicados y Pa'i Roberto seco según la foto aérea del 22/12, cargados una vez a pedido del equipo; después del 25/12 no hace nada */
-  if (Date.now() < Date.parse('2026-12-25T03:00:00Z')) await env.DB.batch(INICIALES.map(x => env.DB.prepare("INSERT OR IGNORE INTO avisos(id,tipo,categoria,titulo,detalle,zona,nombre,telefono,creado,vence,estado,por) VALUES(?,'comunicado',?,?,?,'','','','2026-12-23T02:10:00.000Z',?,'aprobado','bianca')").bind(...x)).concat(env.DB.prepare("INSERT OR IGNORE INTO reportes(id,tipo,moja,cm,lat,lon,fecha,creado,estado,revisado,comentario,por) VALUES('pai20261222aerea','seco',0,NULL,-25.0940,-57.5440,'2026-12-22','2026-12-22T20:00:00.000Z','confirmado',2,'Foto aérea de esta tarde: no se ve agua entre las casas','bianca')"), env.DB.prepare("INSERT OR IGNORE INTO reportes(id,tipo,moja,cm,lat,lon,fecha,creado,estado,revisado,comentario,por) VALUES('pai20261223aerea','seco',0,NULL,-25.0940,-57.5440,'2026-12-23','2026-12-23T15:00:00.000Z','confirmado',2,'Foto aérea del 23 de diciembre, sin hora exacta: no se ve agua entre las casas. El agua está en el campo, cerca.','bianca')"), env.DB.prepare("INSERT OR IGNORE INTO reportes(id,tipo,moja,cm,lat,lon,fecha,creado,estado,revisado,comentario,por) VALUES('campo20261223aerea','hay',1,NULL,-25.081939,-57.537499,'2026-12-23','2026-12-23T15:00:00.000Z','confirmado',2,'Foto aérea del 23 de diciembre, sin hora exacta: el campo entre San Roque y Ciudad Nueva está con agua.','bianca')"), env.DB.prepare("INSERT OR IGNORE INTO niveles VALUES('2026-12-23',8.82,'equipo')"), env.DB.prepare("UPDATE niveles SET nivel=8.86,origen='equipo' WHERE fecha='2026-12-23' AND nivel=8.82") /* ANNP, 13:00 */, env.DB.prepare("UPDATE avisos SET titulo='Escuela Augusto Roa Bastos: con agua',detalle='No vayas a esta escuela sin consultar antes: el 23 de diciembre a la tarde nos avisaron que ya tiene mucha agua. Figuraba en la lista de escuelas albergue del MEC del 14 de diciembre. Buscá otro albergue o llamá al 911.' WHERE id='a1be000000000003' AND titulo='Escuela Augusto Roa Bastos'"), env.DB.prepare("INSERT OR IGNORE INTO avisos(id,tipo,categoria,titulo,detalle,zona,nombre,telefono,creado,vence,estado,lat,lon,por) VALUES('a1be00000000000b','lugar','Albergue de mascotas','Albergue para perritos',?,?,'Dato del equipo','','2026-12-24T14:45:00.000Z','2027-01-07T03:00:00.000Z','aprobado',-25.093044,-57.521777,'bianca')").bind('Lugar para resguardar perros durante la inundación. Todavía no tenemos teléfono, horario ni cuántos lugares quedan: confirmá antes de llevar a tu mascota.', 'Entre 14 de Mayo y Virgen de la Victoria'), /* es el mismo grupo que ya figuraba como centro de donaciones sin lugar fijo: queda una sola ficha */ env.DB.prepare("UPDATE avisos SET titulo='Juventud Animalera',detalle=?,nombre='Juventud Animalera',telefono='0983461207' WHERE id='a1be00000000000b' AND titulo='Albergue para perritos'").bind('Albergue para perritos. Reciben donaciones: balanceado para perros y gatos, productos de limpieza, colchones y cercos. Escribí antes de ir para saber el horario, qué falta y si tienen lugar.'), env.DB.prepare("UPDATE avisos SET estado='rechazado' WHERE id='002d172275306b00' AND estado='aprobado'"), env.DB.prepare("INSERT OR IGNORE INTO avisos(id,tipo,categoria,titulo,detalle,zona,nombre,telefono,creado,vence,estado,por) VALUES('5e70000000000001','servicio','Agua potable',?,?,?,'AgroSosa','0982678915','2026-12-24T12:50:00.000Z','2027-01-07T03:00:00.000Z','aprobado','bianca')").bind('AgroSosa ofrece agua potable de su pozo', 'Pone a disposición su pozo artesiano para proveer agua potable en los lugares donde haya necesidad. Llamá para coordinar y preguntar a qué zonas llega y si tiene costo: su aviso, del 23 de diciembre, no lo aclara.', 'Zona a consultar'), env.DB.prepare("INSERT OR IGNORE INTO avisos(id,tipo,categoria,titulo,detalle,zona,nombre,telefono,creado,vence,estado,por) VALUES('c0m0000000000003','comunicado',?,?,?,'','','','2026-12-23T14:21:00.000Z','2026-12-31T03:00:00.000Z','aprobado','bianca')").bind('Presidencia de la República', 'Declaran catástrofe climática en todo el país', 'El Decreto N.° 7387, del 23 de diciembre, dispone medidas para evacuaciones, rescates, asistencia, atención sanitaria y refugios, según ABC Color. No es una orden de evacuar Villa Hayes: seguí lo que indiquen la Municipalidad y la SEN. Emergencias: 911.'), AGUA_0846.map(([id, lat, lon]) => env.DB.prepare("INSERT OR IGNORE INTO reportes(id,tipo,moja,cm,lat,lon,fecha,creado,estado,revisado,comentario,por) VALUES(?,'llego',1,NULL,?,?,'2026-12-23','2026-12-23T11:46:00.000Z','confirmado',2,'Visto por el equipo a la mañana','bianca')").bind(id, lat, lon)), env.DB.prepare("UPDATE reportes SET tipo='llego' WHERE id LIKE 'agua23120846%' AND tipo='hay'"), BORDES.map(([id, lat, lon]) => env.DB.prepare("INSERT OR IGNORE INTO reportes(id,tipo,moja,cm,lat,lon,fecha,creado,estado,revisado,comentario,por) VALUES(?,'llego',1,NULL,?,?,'2026-12-23','2026-12-23T11:20:00.000Z','confirmado',2,'Visto por el equipo a las 8:20','bianca')").bind(id, lat, lon)), ALBERGUES.map(([id, titulo, zona, lat, lon, extra = '']) => env.DB.prepare("INSERT OR IGNORE INTO avisos(id,tipo,categoria,titulo,detalle,zona,nombre,telefono,creado,vence,estado,lat,lon,por) VALUES(?,'lugar','Albergue',?,?,?,'Lista del MEC','','2026-12-23T03:15:00.000Z','2027-01-06T03:00:00.000Z','aprobado',?,?,'bianca')").bind(id, titulo, AVISO_MEC + extra, zona, lat, lon)), CONTACTOS.map(([id, tel, detalle]) => env.DB.prepare("UPDATE avisos SET telefono=?,detalle=? WHERE id=? AND telefono=''").bind(tel, detalle, id)), PUNTOS_ALBERGUE.map(([id, zona, lat, lon]) => env.DB.prepare('UPDATE avisos SET zona=?,lat=?,lon=? WHERE id=? AND lat IS NULL').bind(zona, lat, lon, id))));
-  /* lectura de la ANNP del 25/12 a las 15:30, pasada por el equipo; el mapa sigue usando la más tardía del día */
-  if (Date.now() < Date.parse('2026-12-26T03:00:00Z')) await env.DB.batch([env.DB.prepare("INSERT OR IGNORE INTO lecturas VALUES('2026-12-25','15:30',9.03)"), env.DB.prepare("INSERT INTO niveles SELECT fecha,nivel,'equipo' FROM lecturas WHERE fecha='2026-12-25' ORDER BY hora DESC LIMIT 1 ON CONFLICT(fecha) DO UPDATE SET nivel=excluded.nivel,origen='equipo'")]);
-  /* todo en dos consultas y sin LIKE largo (D1 no admite patrones de más de 50 bytes); si falla, el sitio sigue con lo que ya hay */
-  if (Date.now() < Date.parse('2026-12-31T03:00:00Z')) try {
-    const filas = JSON.stringify(AEREAS.map(([id, tipo, lat, lon, que, creado = '2026-12-25T14:00:00.000Z', de = 'Foto aérea publicada el 25 de diciembre. ']) => [id, tipo, tipo === 'seco' ? 0 : 1, lat, lon, creado, de + que]));
-    const c = k => `json_extract(value,'$[${k}]')`;
-    /* dos bordes mal leídos en la avenida Defensores del Chaco: hacían ver seca la escuela Roa Bastos. La escuela ya no figura como albergue: tiene agua (pedido del equipo, 27/12) */
-    await env.DB.batch([env.DB.prepare("DELETE FROM reportes WHERE id IN ('aer2712dc1','aer2712dc3')"), env.DB.prepare("UPDATE avisos SET estado='rechazado' WHERE id='a1be000000000003' AND estado='aprobado'"), env.DB.prepare(`INSERT OR IGNORE INTO reportes(id,tipo,moja,cm,lat,lon,fecha,creado,estado,revisado,comentario,por) SELECT ${c(0)},${c(1)},${c(2)},NULL,${c(3)},${c(4)},substr(${c(5)},1,10),${c(5)},'confirmado',2,${c(6)},'bianca' FROM json_each(?)`).bind(filas),
-      env.DB.prepare(`UPDATE reportes SET comentario=(SELECT ${c(6)} FROM json_each(?) WHERE ${c(0)}=reportes.id) WHERE substr(id,1,7)='noc2512' AND instr(comentario,'25 de diciembre a la noche')>0`).bind(filas)]);
-  } catch (e) { console.error('fotos aéreas: ' + e.message) }
+  SECRETO = f;
 })().catch(e => { listo = null; throw e });
+const TABLAS_MAS = ['CREATE TABLE IF NOT EXISTS copias(hecho TEXT PRIMARY KEY, fecha TEXT NOT NULL, nivel REAL NOT NULL, dias TEXT NOT NULL)', 'CREATE TABLE IF NOT EXISTS lecturas(fecha TEXT NOT NULL, hora TEXT NOT NULL, nivel REAL NOT NULL, PRIMARY KEY(fecha,hora))'];
+/* Lecturas viejas y puntos de las fotos aéreas: se cargan una sola vez por cada cambio de estas listas. La huella queda en config y entra en la misma transacción:
+   si algo falla no queda nada a medias y se vuelve a intentar al minuto. */
+const ponerAlDia = env => alDia || Date.now() < noAntes ? Promise.resolve() : poniendo ??= (async () => {
+  const filas = JSON.stringify(AEREAS.map(([id, tipo, lat, lon, que, creado = '2026-12-25T14:00:00.000Z', de = 'Foto aérea publicada el 25 de diciembre. ']) => [id, tipo, tipo === 'seco' ? 0 : 1, lat, lon, creado, de + que]));
+  const huella = hex(await crypto.subtle.digest('SHA-256', enc.encode(JSON.stringify([filas, LECTURAS_VIEJAS, COPIAS_VIEJAS])))).slice(0, 16);
+  if (puesta !== huella) {
+    const c = k => `json_extract(value,'$[${k}]')`;
+    await insistir('cargar datos', () => env.DB.batch([...TABLAS_MAS.map(x => env.DB.prepare(x)),
+      ...LECTURAS_VIEJAS.map(x => env.DB.prepare('INSERT OR IGNORE INTO lecturas VALUES(?,?,?)').bind(...x)), ...COPIAS_VIEJAS.map(x => env.DB.prepare('INSERT OR IGNORE INTO copias VALUES(?,?,?,?)').bind(...x)),
+      env.DB.prepare(`INSERT OR IGNORE INTO reportes(id,tipo,moja,cm,lat,lon,fecha,creado,estado,revisado,comentario,por) SELECT ${c(0)},${c(1)},${c(2)},NULL,${c(3)},${c(4)},substr(${c(5)},1,10),${c(5)},'confirmado',2,${c(6)},'bianca' FROM json_each(?)`).bind(filas),
+      env.DB.prepare("INSERT INTO config VALUES('datos',?) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor").bind(huella)]), 2);
+    puesta = huella; console.log('datos al día: ' + huella);
+  }
+  alDia = true;
+})().catch(e => { noAntes = Date.now() + 60000; console.error('datos sin cargar: ' + e.message) }).finally(() => { poniendo = null });
 
 async function firma(env, t, extra = '') {
   const k = await crypto.subtle.importKey('raw', enc.encode(SECRETO + extra), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
@@ -206,7 +219,7 @@ async function quien(req, env) {
 }
 async function limite(env, clave, max, seg) {
   const t = Math.floor(Date.now() / 1000);
-  const r = await env.DB.prepare('INSERT INTO limites VALUES(?1,1,?2) ON CONFLICT(clave) DO UPDATE SET n=CASE WHEN vence<?3 THEN 1 ELSE n+1 END, vence=CASE WHEN vence<?3 THEN ?2 ELSE vence END RETURNING n').bind(clave, t + seg, t).first();
+  const r = await insistir('límite de envíos', () => env.DB.prepare('INSERT INTO limites VALUES(?1,1,?2) ON CONFLICT(clave) DO UPDATE SET n=CASE WHEN vence<?3 THEN 1 ELSE n+1 END, vence=CASE WHEN vence<?3 THEN ?2 ELSE vence END RETURNING n').bind(clave, t + seg, t).first());
   if (r.n > max) throw new Fallo('Recibimos muchos envíos desde tu conexión. Probá más tarde.', 429);
 }
 async function dosVeces(que, f) { // un tropiezo de un segundo no tiene que costarle el reporte a nadie
@@ -243,7 +256,7 @@ async function esEquipo(req, env) { // devuelve el nombre de quien entró, o nul
   const [v, n, f] = galleta(req, 'equipo').split('.'), E = equipo(env); if (!/^\d{10}$/.test(v || '') || !f || !Object.hasOwn(E, n) || +v <= Date.now() / 1000) return null;
   return igual(f, await firma(env, 'equipo:' + v + n, E[n])) ? n : null;
 }
-const olvidar = async req => { try { await caches.default.delete(new URL('/api/estado', req.url).href) } catch (e) { console.error('caché: ' + e.message) } };
+const olvidar = async req => { try { await Promise.all(['/api/estado', RESPALDO].map(x => caches.default.delete(new URL(x, req.url).href))) } catch (e) { console.error('caché: ' + e.message) } };
 
 async function estado(req, env, ctx) {
   const cache = caches.default, llave = new Request(new URL('/api/estado', req.url).href), eq = galleta(req, 'equipo') ? await esEquipo(req, env) : null;
@@ -256,7 +269,15 @@ async function estado(req, env, ctx) {
   const cfg = Object.fromEntries(c.results.map(x => [x.clave, JSON.parse(x.valor)])), por = {}; for (const x of f.results) (por[x.reporte] ??= []).push(x.id);
   const s = env.TURNSTILE_SITIO, pend = eq ? (await env.DB.prepare("SELECT (SELECT COUNT(*) FROM reportes WHERE estado='pendiente' OR (estado='confirmado' AND revisado=0))+(SELECT COUNT(*) FROM avisos WHERE estado='pendiente') n").first()).n : 0;
   const res = json({ niveles: Object.fromEntries(n.results.map(x => [x.fecha, x.nivel])), lecturas: l.results, modelo: cfg.modelo, reportes: r.results.map(x => ({ ...x, fotos: por[x.id] || [] })), avisos: a.results, equipo: eq ? { nombre: eq, pendientes: pend } : undefined, turnstile: s && !s.startsWith('PEGAR') ? s : undefined }, 200, eq ? {} : { 'cache-control': 'public, max-age=30' });
-  if (!eq) ctx.waitUntil(cache.put(llave, res.clone())); return res;
+  if (!eq) ctx.waitUntil(Promise.all([cache.put(llave, res.clone()), respaldar(req, res.clone())]).catch(e => console.error('caché: ' + e.message))); return res;
+}
+/* Última respuesta buena, para mostrar algo si la base no contesta. Dura 6 horas y lleva la hora, para que la página avise. */
+const RESPALDO = '/api/estado-respaldo';
+async function respaldar(req, res) {
+  const d = await res.json(); await caches.default.put(new Request(new URL(RESPALDO, req.url).href), json({ ...d, respaldo: ahora() }, 200, { 'cache-control': 'public, max-age=21600' }));
+}
+async function respaldo(req) {
+  const g = await caches.default.match(new Request(new URL(RESPALDO, req.url).href)); return g ? json(await g.json()) : null;
 }
 
 async function reportar(req, env) {
@@ -388,8 +409,10 @@ async function limpiar(env) {
 export default {
   async fetch(req, env, ctx) {
     const u = new URL(req.url), p = u.pathname;
+    const vecino = req.method === 'GET' && p === '/api/estado' && !galleta(req, 'equipo');
     try {
-      await preparar(env);
+      if (vecino) { const g = await caches.default.match(new Request(new URL('/api/estado', req.url).href)); if (g) return g } // sin tocar la base
+      await preparar(env); ctx.waitUntil(ponerAlDia(env));
       if (req.method === 'GET') {
         if (p === '/api/estado') return await estado(req, env, ctx);
         if (p === '/api/mios') return await mios(req, env);
@@ -403,7 +426,7 @@ export default {
         const eq = { '/api/equipo/decidir': decidir, '/api/equipo/nivel': nivel, '/api/equipo/comunicado': comunicado, '/api/equipo/salir': salir }[p]; if (eq) { const yo = await esEquipo(req, env); if (!yo) throw new Fallo('Entrá con la clave del equipo.', 401); return await eq(req, env, yo) }
       }
       throw new Fallo('No encontrado.', 404);
-    } catch (e) { if (e instanceof Fallo) return json({ error: e.message }, e.s); console.error(e); return json({ error: 'Algo falló de nuestro lado. Probá de nuevo en un minuto.' }, 500) }
+    } catch (e) { if (e instanceof Fallo) return json({ error: e.message }, e.s); console.error(`${req.method} ${p}: ${e.message}`, e); if (vecino) { const g = await respaldo(req).catch(() => null); if (g) return g } return json({ error: 'Algo falló de nuestro lado. Probá de nuevo en un minuto.' }, 500) }
   },
-  async scheduled(ev, env, ctx) { ctx.waitUntil((async () => { await preparar(env); if (ev.cron !== '*/15 * * * *') { console.log(JSON.stringify(await actualizar(env, BASE))); await limpiar(env) } try { console.log('copia: ' + await guardarCopia(env)) } catch (e) { console.error('copia: ' + e.message) } console.log('correo: ' + await avisarEquipo(env, env.SITIO)) })()) },
+  async scheduled(ev, env, ctx) { ctx.waitUntil((async () => { await preparar(env); await ponerAlDia(env); if (ev.cron !== '*/15 * * * *') { console.log(JSON.stringify(await actualizar(env, BASE))); await limpiar(env) } try { console.log('copia: ' + await guardarCopia(env)) } catch (e) { console.error('copia: ' + e.message) } console.log('correo: ' + await avisarEquipo(env, env.SITIO)) })()) },
 };
