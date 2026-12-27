@@ -108,3 +108,4 @@ Cuatro fotos calzadas sobre OpenStreetMap con cruces de calles. Error en los cru
 - 11 puntos: `aer2712ne…` (Asentamiento Nueva Esperanza, error de unos 10 m) y `aer2712pr…` (Pa'i Roberto, unos 20 m). Sin hora exacta de la toma. Las fotos no se publican.
 - Nueva Esperanza: agua en gran parte de la calle principal y alrededor de varias casas; el lado alto se ve seco.
 - Pa'i Roberto: sin agua entre las casas; en el camino del borde, el agua está a unos 140 m de la primera esquina.
+- El barrio Pa'i Roberto usa un radio de 250 m (`r` en `datos.js`): con 350 m, el punto del camino (`pr1`, a unos 340 m) lo hacía figurar "Con agua" con las casas secas.

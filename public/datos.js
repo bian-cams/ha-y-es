@@ -7,7 +7,7 @@ const Z=[
 {id:'rem',n:'Remansito, zona ribereña',m:'remansito',ll:[-25.15685,-57.55235],fijo:'agua',s:'agua',t:'El 10 de diciembre ABC Color mostró familias aisladas y tres casas en la zona anegada, a las que solo se llegaba en canoa. El pin marca el barrio, no la casa.'},
 {id:'ser',n:'Resto de Remansito y sus asentamientos',s:'nd',t:'Zona baja que también se inunda con las lluvias. Según el plan urbano, el murallón de La Serena redujo las inundaciones por crecida. Falta saber su altura y si aguanta 9,95 m.'},
 {id:'sj',n:'San Jorge',m:'casco',ll:[-25.0880,-57.5425],s:'nd',t:'Está sobre el borde de la loma.'},
-{id:'pr',n:'Pa\'i Roberto',m:'casco',ll:[-25.0932,-57.5437],s:'nd',t:'Queda sobre el bajo del río Confuso.'},
+{id:'pr',n:'Pa\'i Roberto',m:'casco',ll:[-25.0932,-57.5437],r:250,s:'nd',t:'Queda sobre el bajo del río Confuso.'},
 {id:'cn',n:'Ciudad Nueva',m:'casco',ll:[-25.0785,-57.5345],s:'nd',t:'En fotos aéreas publicadas el 25 de diciembre se ve agua en las calles del borde sur, cerca de la ruta. Más adentro se ven calles secas. El plan urbano dice que una parte se inunda cada dos años.'},
 {id:'sr',n:'San Roque',m:'casco',ll:[-25.0800,-57.5427],s:'nd',t:'El arroyo Pañete Syry desborda sobre barrios de este lado de la ruta PY09.'},
 {id:'cst',n:'Costa',m:'costa',ll:[-25.0285,-57.5560],r:1500,solo:1,s:'nd',t:'Entre Villa Hayes y Benjamín Aceval, a los dos lados de la ruta. Según la altura del terreno, el agua entraría por el bajo del río Verde, al este. La parte junto a la ruta es más alta, pero todavía faltan reportes de vecinos para confirmarlo.'},
