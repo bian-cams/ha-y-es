@@ -58,8 +58,9 @@ const cerca=(x,y,tope)=>{let m=tope+1,lado=0,cx=0,cy=0;for(let i=0;i<C.length-1;
 const N=[];for(let y=Math.max(0,Math.floor(my)-70);y<Math.min(DEM.h,my+70);y++)for(let x=Math.max(0,Math.floor(mx)-70);x<Math.min(w,mx+70);x++){const q=cerca(x,y,8);if(q)N.push([y*w+x,...q])}
 /* el lado más alto es tierra adentro */
 const alt=f=>{const A=N.filter(n=>f(n[2])&&n[1]>1);return A.length?A.reduce((a,n)=>a+ELEV[n[0]],0)/A.length:Infinity},pos=alt(l=>l>0)>alt(l=>l<0);
-/* si después alguien vio agua tierra adentro, el borde viejo ya no frena el agua ahí (unos 170 m alrededor) */
-const pasó=W.filter(q=>{const p=g.reduce((a,b)=>dist(b,q)<dist(a,q)?b:a);if(cuando(q)<=cuando(p))return false;const c=Mapa.aCelda(q.lat,q.lon),z=cerca(c[0],c[1],14);return z&&z[0]>1.5&&(z[1]>0)===pos}).map(q=>Mapa.aCelda(q.lat,q.lon)),abre=i=>pasó.some(c=>Math.hypot(i%w-c[0],(i/w|0)-c[1])<10);
+/* si alguien vio agua tierra adentro después del borde, o hasta un día antes, el borde no la frena ahí (unos 170 m alrededor): ante la duda, se muestra agua */
+const DUDA=864e5;
+const pasó=W.filter(q=>{const p=g.reduce((a,b)=>dist(b,q)<dist(a,q)?b:a);if(Date.parse(cuando(q))<=Date.parse(cuando(p))-DUDA)return false;const c=Mapa.aCelda(q.lat,q.lon),z=cerca(c[0],c[1],14);return z&&z[0]>1.5&&(z[1]>0)===pos}).map(q=>Mapa.aCelda(q.lat,q.lon)),abre=i=>pasó.some(c=>Math.hypot(i%w-c[0],(i/w|0)-c[1])<10);
 for(const[i,m,l]of N)if(m>.45&&(l>0)===pos&&!abre(i))SC[i]=Math.max(SC[i],H+.08+.05*m)}}
 /* Para cada celda, el nivel de agua que hace falta para que se moje: el paso más alto del mejor camino desde el río.
    Así alcanza con comparar contra el nivel elegido, y al bajar el río el azul se retira solo. */

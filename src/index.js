@@ -124,9 +124,8 @@ const AEREAS = [
   ['aer2712bv6', 'llego', -25.10446, -57.531802, 'Bouvier: el agua llega hasta esta parte de la calle.', HOY27, DE_27],
   ['aer2712bv7', 'seco', -25.10344, -57.531252, 'Bouvier: esquina sin agua, cerca de la canchita de césped.', HOY27, DE_27],
   ['aer2712bv8', 'seco', -25.103023, -57.5306, 'Bouvier: esquina sin agua, cerca de la canchita de césped.', HOY27, DE_27],
-  ['aer2712dc1', 'llego', -25.084276, -57.527843, 'Avenida Defensores del Chaco: el agua llega hasta acá.', HOY27, DE_27],
   ['aer2712dc2', 'hay', -25.083715, -57.528528, 'Avenida Defensores del Chaco con agua.', HOY27, DE_27],
-  ['aer2712dc3', 'llego', -25.084382, -57.528917, 'El agua llega hasta esta parte de la calle, al sur de la avenida Defensores del Chaco.', HOY27, DE_27],
+  ['aer2712dc4', 'hay', -25.084734, -57.528003, 'Escuela Augusto Roa Bastos: se ve agua en el patio, detrás de la avenida.', HOY27, DE_27],
   ['aer2712vg1', 'hay', -25.081451, -57.527261, 'Villa Graciela: calles y casas con agua.', HOY27, DE_27],
   ['aer2712al1', 'hay', -25.10157, -57.524398, 'Alonso: calle y casas con agua.', HOY27, DE_27],
   ['aer2712al2', 'llego', -25.098535, -57.52316, 'Alonso: el agua llega hasta esta parte de la calle.', HOY27, DE_27],
@@ -171,7 +170,8 @@ const preparar = env => listo ??= (async () => {
   if (Date.now() < Date.parse('2026-12-31T03:00:00Z')) try {
     const filas = JSON.stringify(AEREAS.map(([id, tipo, lat, lon, que, creado = '2026-12-25T14:00:00.000Z', de = 'Foto aérea publicada el 25 de diciembre. ']) => [id, tipo, tipo === 'seco' ? 0 : 1, lat, lon, creado, de + que]));
     const c = k => `json_extract(value,'$[${k}]')`;
-    await env.DB.batch([env.DB.prepare(`INSERT OR IGNORE INTO reportes(id,tipo,moja,cm,lat,lon,fecha,creado,estado,revisado,comentario,por) SELECT ${c(0)},${c(1)},${c(2)},NULL,${c(3)},${c(4)},substr(${c(5)},1,10),${c(5)},'confirmado',2,${c(6)},'bianca' FROM json_each(?)`).bind(filas),
+    /* dos bordes mal leídos en la avenida Defensores del Chaco: hacían ver seca la escuela Roa Bastos */
+    await env.DB.batch([env.DB.prepare("DELETE FROM reportes WHERE id IN ('aer2712dc1','aer2712dc3')"), env.DB.prepare(`INSERT OR IGNORE INTO reportes(id,tipo,moja,cm,lat,lon,fecha,creado,estado,revisado,comentario,por) SELECT ${c(0)},${c(1)},${c(2)},NULL,${c(3)},${c(4)},substr(${c(5)},1,10),${c(5)},'confirmado',2,${c(6)},'bianca' FROM json_each(?)`).bind(filas),
       env.DB.prepare(`UPDATE reportes SET comentario=(SELECT ${c(6)} FROM json_each(?) WHERE ${c(0)}=reportes.id) WHERE substr(id,1,7)='noc2512' AND instr(comentario,'25 de diciembre a la noche')>0`).bind(filas)]);
   } catch (e) { console.error('fotos aéreas: ' + e.message) }
 })().catch(e => { listo = null; throw e });

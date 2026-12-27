@@ -95,3 +95,9 @@ Cuatro fotos calzadas sobre OpenStreetMap con cruces de calles. Error en los cru
 - El máximo salía de una regresión con el caudal de GloFAS que apuntaba a 15 a 17 m y nunca mostraba un pico. En 14 de 15 comparaciones (pronósticos del 22 al 26/12, a las 7:00) el río quedó por debajo incluso del mínimo.
 - Ahora usa el ritmo de los últimos 3 días, frenado un 16 % por día, con un margen según el error medio de ese cálculo entre el 17 y el 26/12 (`MARG`; los días 6 y 7 están extrapolados). Son pocos días de prueba. No incluye la lluvia prevista: la página lo avisa y cita a la DMH.
 - La lista de barrios con agua o en riesgo a 7 días no cambió con el nuevo máximo.
+
+## Escuela Augusto Roa Bastos (27/12, 9:30)
+
+- El mapa dejó de mostrar con agua la escuela, con reportes confirmados del 26/12. Causa: dos puntos de foto aérea del 27/12 (`dc1` y `dc3`, "el agua llega hasta acá") formaban un borde más nuevo que esos reportes. Se borran.
+- La misma foto muestra agua en el patio de la escuela, detrás de la avenida: `aer2712dc4`.
+- Regla nueva: un borde ya no seca un lugar donde se confirmó agua hasta un día antes. También corrige San Roque (`sr3`, `sr4`).
