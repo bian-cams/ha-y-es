@@ -359,7 +359,7 @@ async function nivel(req, env) {
   /* se guardan todas las lecturas del día; el mapa usa la más tardía */
   await env.DB.batch([env.DB.prepare("INSERT OR IGNORE INTO lecturas SELECT fecha,'07:00',nivel FROM niveles WHERE fecha=?1 AND NOT EXISTS(SELECT 1 FROM lecturas WHERE fecha=?1)").bind(fecha),
     env.DB.prepare('INSERT INTO lecturas VALUES(?,?,?) ON CONFLICT(fecha,hora) DO UPDATE SET nivel=excluded.nivel').bind(fecha, hora, n),
-    env.DB.prepare("INSERT INTO niveles SELECT fecha,nivel,'equipo' FROM lecturas WHERE fecha=? ORDER BY hora DESC LIMIT 1 ON CONFLICT(fecha) DO UPDATE SET nivel=excluded.nivel,origen='equipo'").bind(fecha)]); await olvidar(req); try { await guardarCopia(env, BASE) } catch (e) { console.error('copia: ' + e.message) } return json({ ok: 1 });
+    env.DB.prepare("INSERT INTO niveles SELECT fecha,nivel,'equipo' FROM lecturas WHERE fecha=? ORDER BY hora DESC LIMIT 1 ON CONFLICT(fecha) DO UPDATE SET nivel=excluded.nivel,origen='equipo'").bind(fecha)]); await olvidar(req); try { await guardarCopia(env) } catch (e) { console.error('copia: ' + e.message) } return json({ ok: 1 });
 }
 /* Copia de un comunicado de una institución. Lo carga el equipo, siempre con vencimiento. */
 async function comunicado(req, env, yo) {
@@ -394,5 +394,5 @@ export default {
       throw new Fallo('No encontrado.', 404);
     } catch (e) { if (e instanceof Fallo) return json({ error: e.message }, e.s); console.error(e); return json({ error: 'Algo falló de nuestro lado. Probá de nuevo en un minuto.' }, 500) }
   },
-  async scheduled(ev, env, ctx) { ctx.waitUntil((async () => { await preparar(env); if (ev.cron !== '*/15 * * * *') { console.log(JSON.stringify(await actualizar(env, BASE))); await limpiar(env) } try { console.log('copia: ' + await guardarCopia(env, BASE)) } catch (e) { console.error('copia: ' + e.message) } console.log('correo: ' + await avisarEquipo(env, env.SITIO)) })()) },
+  async scheduled(ev, env, ctx) { ctx.waitUntil((async () => { await preparar(env); if (ev.cron !== '*/15 * * * *') { console.log(JSON.stringify(await actualizar(env, BASE))); await limpiar(env) } try { console.log('copia: ' + await guardarCopia(env)) } catch (e) { console.error('copia: ' + e.message) } console.log('correo: ' + await avisarEquipo(env, env.SITIO)) })()) },
 };

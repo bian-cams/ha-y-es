@@ -13,7 +13,8 @@ function levelAt(d){if(LV[d]!=null)return LV[d];const k=keys(),a=k.filter(x=>x<d
 /* dos estimaciones: regresión contra el caudal de GloFAS, y ritmo de los últimos 3 días frenándose 16 % por día. Sirve igual cuando el río baja. */
 /* lecturas con hora de Paraguay; sin hora, las 7:00, que es también la hora del pronóstico. Mismo cálculo en src/pronostico.js */
 let LEC=[];const lecturas=()=>[...keys().filter(f=>!LEC.some(l=>l.fecha===f)).map(f=>[day(f),LV[f]]),...LEC.filter(l=>l.fecha<=last()).map(l=>{const[h,m]=l.hora.split(':');return[day(l.fecha)+(+h+m/60-7)/24,l.nivel]})].sort((a,b)=>a[0]-b[0]),en=(P,t)=>{const a=P.filter(x=>x[0]<=t).at(-1),b=P.find(x=>x[0]>t);return!a?b[1]:!b?a[1]:a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0])};
-function curva(){const o=[],d0=day(last()),P=lecturas(),[t0,n0]=P.at(-1);let L=n0,e=n0,v=(n0-en(P,t0-3))/3;const baja=v<0;for(let i=1;i<=7;i++){const q=MO.q[iso(d0+i-MO.lag)],t=d0+i-t0,s=i>1?1:t;v*=.84**s;e+=v*s;/* la regresión solo aprendió de un río en subida: si baja, no se usa */if(q!=null&&!baja)L+=(1-(1-MO.k)**s)*(MO.a+MO.b*q-L);else L=e+(baja?.05:.1)*t;o.push({d:iso(d0+i),alto:Math.max(L,e),bajo:Math.min(L,e),med:(L+e)/2})}return o}
+/* margen por día: lo que erró este mismo cálculo con los días ya conocidos de diciembre (6 y 7, extrapolados) */
+const MARG=[.04,.1,.15,.2,.24,.27,.29];function curva(){const o=[],d0=day(last()),P=lecturas(),[t0,n0]=P.at(-1);let e=n0,v=(n0-en(P,t0-3))/3;for(let i=1;i<=7;i++){const s=i>1?1:d0+i-t0,g=MARG[i-1];v*=.84**s;e+=v*s;o.push({d:iso(d0+i),alto:e+g,bajo:e-g,med:e})}return o}
 const peak=()=>Math.max(now(),...curva().map(c=>c.alto)),CERO=54.11,alto=L=>CERO+L;
 
 /* ---- mapa: coordenadas ---- */

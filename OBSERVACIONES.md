@@ -89,3 +89,9 @@ Cuatro fotos calzadas sobre OpenStreetMap con cruces de calles. Error en los cru
 - Las fotos no se publican.
 - Segunda tanda (publicada cerca de las 8:51): 20 puntos más en San Roque (`sr`), Ciudad Nueva (`cn`), la calle frente al campo inundado (`fc`) y El Niño (`en`, nombre dado por el equipo). Error estimado de 10 a 25 m; los de Ciudad Nueva son los menos precisos.
 - En San Roque el agua entra por las calles hasta cerca de la plaza. El asfalto mojado se confunde con agua: falta confirmar en el lugar `sr1`, `sr5` y `sr7`.
+
+## Pronóstico corregido (27/12)
+
+- El máximo salía de una regresión con el caudal de GloFAS que apuntaba a 15 a 17 m y nunca mostraba un pico. En 14 de 15 comparaciones (pronósticos del 22 al 26/12, a las 7:00) el río quedó por debajo incluso del mínimo.
+- Ahora usa el ritmo de los últimos 3 días, frenado un 16 % por día, con un margen según el error medio de ese cálculo entre el 17 y el 26/12 (`MARG`; los días 6 y 7 están extrapolados). Son pocos días de prueba. No incluye la lluvia prevista: la página lo avisa y cita a la DMH.
+- La lista de barrios con agua o en riesgo a 7 días no cambió con el nuevo máximo.

@@ -1,23 +1,23 @@
 /* El mismo pronóstico que muestra la página (curva() en public/app.js), para guardar una copia y medir después cuánto acertó. */
 const DIA = 864e5, dia = f => Date.parse(f) / DIA, iso = n => new Date(n * DIA).toISOString().slice(0, 10), r2 = x => Math.round(x * 100) / 100;
-const M = { a: 8.539, b: 1.02, k: .026, lag: 1 }, PREVIOS = { '2026-12-19': 8.07, '2026-12-20': 8.26, '2026-12-21': 8.5, '2026-12-22': 8.68 };
+/* margen por día: lo que erró este mismo cálculo con los días ya conocidos de diciembre (6 y 7, extrapolados) */
+const MARG = [.04, .1, .15, .2, .24, .27, .29], PREVIOS = { '2026-12-19': 8.07, '2026-12-20': 8.26, '2026-12-21': 8.5, '2026-12-22': 8.68 };
 /* Cada lectura va con su hora de Paraguay. Sin hora se toma la de las 7:00, que es la oficial de cada mañana; el pronóstico también es para las 7:00. */
-export function pronosticar(niveles, q, lec = []) {
+export function pronosticar(niveles, lec = []) {
   const N = { ...PREVIOS, ...niveles }, ult = Object.keys(N).sort().at(-1), lecturas = lec.filter(l => l.fecha <= ult), H = f => { const [h, m] = f.split(':'); return (+h + m / 60 - 7) / 24 };
   const P = [...Object.keys(N).filter(f => !lecturas.some(l => l.fecha === f)).map(f => [dia(f), N[f]]), ...lecturas.map(l => [dia(l.fecha) + H(l.hora), l.nivel])].sort((a, b) => a[0] - b[0]);
   const en = t => { const a = P.filter(x => x[0] <= t).at(-1), b = P.find(x => x[0] > t); return !a ? b[1] : !b ? a[1] : a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0]) };
-  const d0 = dia(ult), [t0, n0] = P.at(-1); let L = n0, e = L, v = (L - en(t0 - 3)) / 3; const baja = v < 0, dias = [];
+  const d0 = dia(ult), [t0, n0] = P.at(-1); let e = n0, v = (n0 - en(t0 - 3)) / 3; const dias = [];
   for (let i = 1; i <= 7; i++) {
-    const c = q[iso(d0 + i - M.lag)], t = d0 + i - t0, s = i > 1 ? 1 : t; v *= .84 ** s; e += v * s;
-    if (c != null && !baja) L += (1 - (1 - M.k) ** s) * (M.a + M.b * c - L); else L = e + (baja ? .05 : .1) * t;
-    dias.push([iso(d0 + i), r2(Math.min(L, e)), r2(Math.max(L, e))]);
+    const s = i > 1 ? 1 : d0 + i - t0, g = MARG[i - 1]; v *= .84 ** s; e += v * s;
+    dias.push([iso(d0 + i), r2(e - g), r2(e + g)]);
   }
   return { fecha: ult, nivel: n0, dias };
 }
 /* Guarda una copia solo si cambió respecto de la última. */
-export async function guardarCopia(env, base) {
-  const [n, m, u, l] = await env.DB.batch([env.DB.prepare('SELECT fecha,nivel FROM niveles'), env.DB.prepare("SELECT valor FROM config WHERE clave='modelo'"), env.DB.prepare('SELECT fecha,nivel,dias FROM copias ORDER BY hecho DESC LIMIT 1'), env.DB.prepare(LECTURAS)]);
-  const p = pronosticar(Object.fromEntries(n.results.map(x => [x.fecha, x.nivel])), { ...base.q, ...(m.results[0] ? JSON.parse(m.results[0].valor).q : {}) }, l.results), dias = JSON.stringify(p.dias), a = u.results[0];
+export async function guardarCopia(env) {
+  const [n, u, l] = await env.DB.batch([env.DB.prepare('SELECT fecha,nivel FROM niveles'), env.DB.prepare('SELECT fecha,nivel,dias FROM copias ORDER BY hecho DESC LIMIT 1'), env.DB.prepare(LECTURAS)]);
+  const p = pronosticar(Object.fromEntries(n.results.map(x => [x.fecha, x.nivel])), l.results), dias = JSON.stringify(p.dias), a = u.results[0];
   if (a && a.fecha === p.fecha && a.nivel === p.nivel && a.dias === dias) return 'sin cambios';
   await env.DB.prepare('INSERT OR IGNORE INTO copias VALUES(?,?,?,?)').bind(new Date().toISOString(), p.fecha, p.nivel, dias).run(); return 'guardada';
 }
