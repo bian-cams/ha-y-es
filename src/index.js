@@ -130,7 +130,27 @@ const AEREAS = [
   ['aer2712vg1', 'hay', -25.081451, -57.527261, 'Villa Graciela: calles y casas con agua.', HOY27, DE_27],
   ['aer2712al1', 'hay', -25.10157, -57.524398, 'Alonso: calle y casas con agua.', HOY27, DE_27],
   ['aer2712al2', 'llego', -25.098535, -57.52316, 'Alonso: el agua llega hasta esta parte de la calle.', HOY27, DE_27],
-  ['aer2712al3', 'llego', -25.09826, -57.521545, 'Alonso: el agua llega hasta esta parte de la calle.', HOY27, DE_27]];
+  ['aer2712al3', 'llego', -25.09826, -57.521545, 'Alonso: el agua llega hasta esta parte de la calle.', HOY27, DE_27],
+  ['aer2712sr1', 'llego', -25.080508, -57.542529, 'San Roque: el agua entra por esta calle hasta cerca de la plaza.', HOY27, DE_27],
+  ['aer2712sr2', 'hay', -25.080915, -57.541941, 'San Roque: calle con agua.', HOY27, DE_27],
+  ['aer2712sr3', 'hay', -25.080841, -57.541352, 'San Roque: la calle del borde, frente al campo, está con agua.', HOY27, DE_27],
+  ['aer2712sr4', 'hay', -25.07947, -57.541497, 'San Roque: calle con agua.', HOY27, DE_27],
+  ['aer2712sr5', 'llego', -25.079244, -57.541985, 'San Roque: el agua llega hasta cerca de la plaza.', HOY27, DE_27],
+  ['aer2712sr6', 'hay', -25.07895, -57.539891, 'San Roque: esquina con agua.', HOY27, DE_27],
+  ['aer2712sr7', 'llego', -25.078086, -57.541224, 'San Roque: el agua llega hasta esta parte de la calle.', HOY27, DE_27],
+  ['aer2712sr8', 'seco', -25.08034, -57.542825, 'San Roque: esquina de la plaza sin agua.', HOY27, DE_27],
+  ['aer2712sr9', 'seco', -25.083199, -57.543506, 'Al suroeste de San Roque: calle sin agua.', HOY27, DE_27],
+  ['aer2712cn1', 'hay', -25.078864, -57.537426, 'Ciudad Nueva: esquina con agua.', HOY27, DE_27],
+  ['aer2712cn2', 'hay', -25.078782, -57.536399, 'Ciudad Nueva: esquina con agua.', HOY27, DE_27],
+  ['aer2712cn3', 'hay', -25.080254, -57.538002, 'Ciudad Nueva: el camino del borde está con agua.', HOY27, DE_27],
+  ['aer2712cn4', 'hay', -25.080047, -57.536135, 'Ciudad Nueva: predio con agua.', HOY27, DE_27],
+  ['aer2712fc1', 'hay', -25.082162, -57.542459, 'Calle con agua, frente al campo.', HOY27, DE_27],
+  ['aer2712fc2', 'llego', -25.082864, -57.541525, 'El agua llega hasta esta parte de la calle, frente al campo.', HOY27, DE_27],
+  ['aer2712fc3', 'seco', -25.084815, -57.538856, 'Calle sin agua, frente al campo.', HOY27, DE_27],
+  ['aer2712fc4', 'seco', -25.085812, -57.537421, 'Esquina sin agua.', HOY27, DE_27],
+  ['aer2712en1', 'llego', -25.085574, -57.53521, 'El Niño: el agua llega casi hasta el camino.', HOY27, DE_27],
+  ['aer2712en2', 'llego', -25.085421, -57.533822, 'El Niño: el agua llega hasta esta parte de la calle.', HOY27, DE_27],
+  ['aer2712en3', 'hay', -25.084942, -57.534358, 'El Niño: calle y casas con agua.', HOY27, DE_27]];
 
 /* La primera vez que alguien abre el sitio se crean solas las tablas, los puntos iniciales y el secreto que firma las cookies. */
 let listo = null, SECRETO = '';

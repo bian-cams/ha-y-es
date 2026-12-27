@@ -87,3 +87,5 @@ Cuatro fotos calzadas sobre OpenStreetMap con cruces de calles. Error en los cru
 - Nombres de barrio según el equipo: Santa Librada es la zona al suroeste, junto a la Transchaco; Bouvier, la de Semillas del Futuro; Alonso, la costanera hacia Yguazú. Los puntos `noc2512sl…` del 25/12 son de Alonso, no de Santa Librada.
 - La Transchaco se ve con autos circulando. No se carga: su estado lo informan las autoridades.
 - Las fotos no se publican.
+- Segunda tanda (publicada cerca de las 8:51): 20 puntos más en San Roque (`sr`), Ciudad Nueva (`cn`), la calle frente al campo inundado (`fc`) y El Niño (`en`, nombre dado por el equipo). Error estimado de 10 a 25 m; los de Ciudad Nueva son los menos precisos.
+- En San Roque el agua entra por las calles hasta cerca de la plaza. El asfalto mojado se confunde con agua: falta confirmar en el lugar `sr1`, `sr5` y `sr7`.
