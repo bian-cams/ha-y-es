@@ -58,6 +58,7 @@ const AGUA_0846 = [['agua2312084601', -25.1025627, -57.5278185], ['agua231208460
 
 /* Fotos aéreas publicadas el 25/12 cerca de las 11, ubicadas calle por calle sobre el mapa. Se cargan una sola vez. */
 const NOCHE = '2026-12-25T23:13:00.000Z', DE_NOCHE = 'Foto aérea del 25 de diciembre a la tarde. ';
+const HOY27 = '2026-12-27T11:48:00.000Z', DE_27 = 'Foto aérea publicada el 27 de diciembre. ';
 const AEREAS = [
   ['aer2512rv1', 'hay', -25.077671, -57.52545, 'Fulgencio Yegros con agua, a la altura de El Peñón.'],
   ['aer2512rv2', 'llego', -25.07842, -57.525951, 'Fulgencio Yegros: el agua llega hasta acá.'],
@@ -107,7 +108,29 @@ const AEREAS = [
   ['noc2512sl7', 'seco', -25.100341, -57.526095, '3 de Febrero: calle sin agua.', NOCHE, DE_NOCHE],
   ['noc2512lo7', 'seco', -25.058208, -57.53257, 'Loteo camino a la cantera, al este de la Transchaco: calle sin agua.', NOCHE, DE_NOCHE],
   ['noc2512lo8', 'seco', -25.057515, -57.534494, 'Loteo camino a la cantera, al este de la Transchaco: calle sin agua.', NOCHE, DE_NOCHE],
-  ['noc2512bo6', 'seco', -25.102489, -57.530205, 'Cerca de la cancha: calle sin agua.', NOCHE, DE_NOCHE]];
+  ['noc2512bo6', 'seco', -25.102489, -57.530205, 'Cerca de la cancha: calle sin agua.', NOCHE, DE_NOCHE],
+  ['aer2712sl1', 'llego', -25.099166, -57.538079, 'Santa Librada: el agua tapa la calle hasta acá, frente a un galpón blanco.', HOY27, DE_27],
+  ['aer2712sl2', 'hay', -25.099723, -57.538946, 'Santa Librada: predio con agua, al lado de la Transchaco.', HOY27, DE_27],
+  ['aer2712sl3', 'llego', -25.099998, -57.537522, 'Santa Librada: el agua llega hasta esta parte de la calle.', HOY27, DE_27],
+  ['aer2712sl4', 'hay', -25.100402, -57.5378, 'Santa Librada: calle con agua entre dos edificios.', HOY27, DE_27],
+  ['aer2712sl5', 'llego', -25.100895, -57.537117, 'Santa Librada: el agua llega hasta esta parte de la calle.', HOY27, DE_27],
+  ['aer2712sl6', 'seco', -25.099213, -57.537933, 'Santa Librada: esquina sin agua.', HOY27, DE_27],
+  ['aer2712sl7', 'seco', -25.098188, -57.537128, 'Santa Librada: esquina sin agua.', HOY27, DE_27],
+  ['aer2712bv1', 'llego', -25.103874, -57.530574, 'Bouvier: el agua llega hasta cerca de esta esquina.', HOY27, DE_27],
+  ['aer2712bv2', 'llego', -25.103538, -57.529746, 'Bouvier: el agua llega hasta esta parte del camino.', HOY27, DE_27],
+  ['aer2712bv3', 'hay', -25.104992, -57.531108, 'Bouvier: calle y casas con agua.', HOY27, DE_27],
+  ['aer2712bv4', 'hay', -25.104827, -57.529848, 'Bouvier: casas con agua.', HOY27, DE_27],
+  ['aer2712bv5', 'llego', -25.104684, -57.532678, 'Bouvier: el agua llega hasta esta parte de la calle.', HOY27, DE_27],
+  ['aer2712bv6', 'llego', -25.10446, -57.531802, 'Bouvier: el agua llega hasta esta parte de la calle.', HOY27, DE_27],
+  ['aer2712bv7', 'seco', -25.10344, -57.531252, 'Bouvier: esquina sin agua, cerca de la canchita de césped.', HOY27, DE_27],
+  ['aer2712bv8', 'seco', -25.103023, -57.5306, 'Bouvier: esquina sin agua, cerca de la canchita de césped.', HOY27, DE_27],
+  ['aer2712dc1', 'llego', -25.084276, -57.527843, 'Avenida Defensores del Chaco: el agua llega hasta acá.', HOY27, DE_27],
+  ['aer2712dc2', 'hay', -25.083715, -57.528528, 'Avenida Defensores del Chaco con agua.', HOY27, DE_27],
+  ['aer2712dc3', 'llego', -25.084382, -57.528917, 'El agua llega hasta esta parte de la calle, al sur de la avenida Defensores del Chaco.', HOY27, DE_27],
+  ['aer2712vg1', 'hay', -25.081451, -57.527261, 'Villa Graciela: calles y casas con agua.', HOY27, DE_27],
+  ['aer2712al1', 'hay', -25.10157, -57.524398, 'Alonso: calle y casas con agua.', HOY27, DE_27],
+  ['aer2712al2', 'llego', -25.098535, -57.52316, 'Alonso: el agua llega hasta esta parte de la calle.', HOY27, DE_27],
+  ['aer2712al3', 'llego', -25.09826, -57.521545, 'Alonso: el agua llega hasta esta parte de la calle.', HOY27, DE_27]];
 
 /* La primera vez que alguien abre el sitio se crean solas las tablas, los puntos iniciales y el secreto que firma las cookies. */
 let listo = null, SECRETO = '';
@@ -125,10 +148,10 @@ const preparar = env => listo ??= (async () => {
   /* lectura de la ANNP del 25/12 a las 15:30, pasada por el equipo; el mapa sigue usando la más tardía del día */
   if (Date.now() < Date.parse('2026-12-26T03:00:00Z')) await env.DB.batch([env.DB.prepare("INSERT OR IGNORE INTO lecturas VALUES('2026-12-25','15:30',9.03)"), env.DB.prepare("INSERT INTO niveles SELECT fecha,nivel,'equipo' FROM lecturas WHERE fecha='2026-12-25' ORDER BY hora DESC LIMIT 1 ON CONFLICT(fecha) DO UPDATE SET nivel=excluded.nivel,origen='equipo'")]);
   /* todo en dos consultas y sin LIKE largo (D1 no admite patrones de más de 50 bytes); si falla, el sitio sigue con lo que ya hay */
-  if (Date.now() < Date.parse('2026-12-28T03:00:00Z')) try {
+  if (Date.now() < Date.parse('2026-12-31T03:00:00Z')) try {
     const filas = JSON.stringify(AEREAS.map(([id, tipo, lat, lon, que, creado = '2026-12-25T14:00:00.000Z', de = 'Foto aérea publicada el 25 de diciembre. ']) => [id, tipo, tipo === 'seco' ? 0 : 1, lat, lon, creado, de + que]));
     const c = k => `json_extract(value,'$[${k}]')`;
-    await env.DB.batch([env.DB.prepare(`INSERT OR IGNORE INTO reportes(id,tipo,moja,cm,lat,lon,fecha,creado,estado,revisado,comentario,por) SELECT ${c(0)},${c(1)},${c(2)},NULL,${c(3)},${c(4)},'2026-12-25',${c(5)},'confirmado',2,${c(6)},'bianca' FROM json_each(?)`).bind(filas),
+    await env.DB.batch([env.DB.prepare(`INSERT OR IGNORE INTO reportes(id,tipo,moja,cm,lat,lon,fecha,creado,estado,revisado,comentario,por) SELECT ${c(0)},${c(1)},${c(2)},NULL,${c(3)},${c(4)},substr(${c(5)},1,10),${c(5)},'confirmado',2,${c(6)},'bianca' FROM json_each(?)`).bind(filas),
       env.DB.prepare(`UPDATE reportes SET comentario=(SELECT ${c(6)} FROM json_each(?) WHERE ${c(0)}=reportes.id) WHERE substr(id,1,7)='noc2512' AND instr(comentario,'25 de diciembre a la noche')>0`).bind(filas)]);
   } catch (e) { console.error('fotos aéreas: ' + e.message) }
 })().catch(e => { listo = null; throw e });

@@ -80,3 +80,10 @@ Cuatro fotos calzadas sobre OpenStreetMap con cruces de calles. Error en los cru
 - La cantera de estas fotos es otra (-25.048, -57.522), no la que está junto a Vetorial.
 - El edificio con patio inundado junto a la cancha es el CAIPI Semillas del Futuro, confirmado por el equipo.
 - Las fotos no se publican.
+
+## Fotos aéreas publicadas el 27/12 (cerca de las 8:48, sin hora exacta de la toma)
+
+- 22 puntos `aer2712…` en `src/index.js`, ubicados superponiendo cada foto con una imagen satelital; error estimado de 10 a 20 m.
+- Nombres de barrio según el equipo: Santa Librada es la zona al suroeste, junto a la Transchaco; Bouvier, la de Semillas del Futuro; Alonso, la costanera hacia Yguazú. Los puntos `noc2512sl…` del 25/12 son de Alonso, no de Santa Librada.
+- La Transchaco se ve con autos circulando. No se carga: su estado lo informan las autoridades.
+- Las fotos no se publican.
