@@ -115,3 +115,8 @@ Cuatro fotos calzadas sobre OpenStreetMap con cruces de calles. Error en los cru
 - 111 errores en `preparar`: cada servidor nuevo repetía todas las cargas de datos antes de contestar, y si la base fallaba en ese momento el pedido se perdía. No se conoce el mensaje original de la base.
 - Ahora solo se espera una lectura (con hasta 3 intentos). Las cargas van aparte (`ponerAlDia`), una vez por cada cambio de `AEREAS`, con una huella en `config`. Si la base no contesta, la página muestra la última copia buena (hasta 6 horas) y avisa la hora.
 - El registro ahora dice qué paso falló y el mensaje de la base. Pruebas con fallas provocadas: `test/base.test.js`.
+
+## Barrios agregados a la lista (27/12)
+
+- Nueva Esperanza, Santa Librada, Bouvier, Alonso y El Niño (`nes`, `sli`, `bou`, `alo`, `eln` en `datos.js`). El centro y el radio de cada uno salen de los puntos cargados: no son límites oficiales.
+- Bouvier se superpone con "Borde sur" y Alonso con "Costanera": un mismo reporte puede contar en los dos.
