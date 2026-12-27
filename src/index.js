@@ -149,7 +149,18 @@ const AEREAS = [
   ['aer2712fc4', 'seco', -25.085812, -57.537421, 'Esquina sin agua.', HOY27, DE_27],
   ['aer2712en1', 'llego', -25.085574, -57.53521, 'El Niño: el agua llega casi hasta el camino.', HOY27, DE_27],
   ['aer2712en2', 'llego', -25.085421, -57.533822, 'El Niño: el agua llega hasta esta parte de la calle.', HOY27, DE_27],
-  ['aer2712en3', 'hay', -25.084942, -57.534358, 'El Niño: calle y casas con agua.', HOY27, DE_27]];
+  ['aer2712en3', 'hay', -25.084942, -57.534358, 'El Niño: calle y casas con agua.', HOY27, DE_27],
+  ['aer2712ne1', 'llego', -25.093359, -57.552007, 'Nueva Esperanza: el agua tapa el camino hasta cerca de acá.', HOY27, DE_27],
+  ['aer2712ne2', 'hay', -25.093746, -57.552059, 'Nueva Esperanza: esquina con agua.', HOY27, DE_27],
+  ['aer2712ne3', 'hay', -25.094449, -57.551058, 'Nueva Esperanza: la calle principal está con agua.', HOY27, DE_27],
+  ['aer2712ne4', 'hay', -25.09499, -57.550238, 'Nueva Esperanza: la calle principal está con agua.', HOY27, DE_27],
+  ['aer2712ne5', 'hay', -25.095109, -57.551738, 'Nueva Esperanza: casas con agua.', HOY27, DE_27],
+  ['aer2712ne6', 'llego', -25.095339, -57.54968, 'Nueva Esperanza: el agua llega hasta esta parte de la calle principal.', HOY27, DE_27],
+  ['aer2712ne7', 'seco', -25.093401, -57.550531, 'Nueva Esperanza: casas sin agua alrededor.', HOY27, DE_27],
+  ['aer2712ne8', 'seco', -25.094764, -57.548553, 'Nueva Esperanza: casas sin agua alrededor.', HOY27, DE_27],
+  ['aer2712pr1', 'llego', -25.096189, -57.544265, "Camino al oeste de Pa'i Roberto: el agua llega hasta acá.", HOY27, DE_27],
+  ['aer2712pr2', 'seco', -25.095147, -57.543451, "Pa'i Roberto: esquina sin agua.", HOY27, DE_27],
+  ['aer2712pr3', 'seco', -25.094388, -57.544512, "Pa'i Roberto: calle sin agua.", HOY27, DE_27]];
 
 /* La primera vez que alguien abre el sitio se crean solas las tablas, los puntos iniciales y el secreto que firma las cookies. */
 let listo = null, SECRETO = '';
@@ -170,8 +181,8 @@ const preparar = env => listo ??= (async () => {
   if (Date.now() < Date.parse('2026-12-31T03:00:00Z')) try {
     const filas = JSON.stringify(AEREAS.map(([id, tipo, lat, lon, que, creado = '2026-12-25T14:00:00.000Z', de = 'Foto aérea publicada el 25 de diciembre. ']) => [id, tipo, tipo === 'seco' ? 0 : 1, lat, lon, creado, de + que]));
     const c = k => `json_extract(value,'$[${k}]')`;
-    /* dos bordes mal leídos en la avenida Defensores del Chaco: hacían ver seca la escuela Roa Bastos */
-    await env.DB.batch([env.DB.prepare("DELETE FROM reportes WHERE id IN ('aer2712dc1','aer2712dc3')"), env.DB.prepare(`INSERT OR IGNORE INTO reportes(id,tipo,moja,cm,lat,lon,fecha,creado,estado,revisado,comentario,por) SELECT ${c(0)},${c(1)},${c(2)},NULL,${c(3)},${c(4)},substr(${c(5)},1,10),${c(5)},'confirmado',2,${c(6)},'bianca' FROM json_each(?)`).bind(filas),
+    /* dos bordes mal leídos en la avenida Defensores del Chaco: hacían ver seca la escuela Roa Bastos. La escuela ya no figura como albergue: tiene agua (pedido del equipo, 27/12) */
+    await env.DB.batch([env.DB.prepare("DELETE FROM reportes WHERE id IN ('aer2712dc1','aer2712dc3')"), env.DB.prepare("UPDATE avisos SET estado='rechazado' WHERE id='a1be000000000003' AND estado='aprobado'"), env.DB.prepare(`INSERT OR IGNORE INTO reportes(id,tipo,moja,cm,lat,lon,fecha,creado,estado,revisado,comentario,por) SELECT ${c(0)},${c(1)},${c(2)},NULL,${c(3)},${c(4)},substr(${c(5)},1,10),${c(5)},'confirmado',2,${c(6)},'bianca' FROM json_each(?)`).bind(filas),
       env.DB.prepare(`UPDATE reportes SET comentario=(SELECT ${c(6)} FROM json_each(?) WHERE ${c(0)}=reportes.id) WHERE substr(id,1,7)='noc2512' AND instr(comentario,'25 de diciembre a la noche')>0`).bind(filas)]);
   } catch (e) { console.error('fotos aéreas: ' + e.message) }
 })().catch(e => { listo = null; throw e });
