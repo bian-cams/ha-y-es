@@ -25,3 +25,20 @@ test('con la base caída se muestra la copia, con su hora', async () => { const 
 test('el límite diario no se reintenta', async () => { const { DB } = await lista(); caches.default.M.clear(); let k = 0; DB.falla = () => { k++; return "Your account has exceeded D1's free tier daily row read limit." }; a.equal((await pide(await isolate(), DB)).status, 500); a.equal(k, 1) });
 test('la copia en caché no toca la base', async () => { const { DB } = await lista(); DB.n = 0; a.equal((await pide(await isolate(), DB)).status, 200); a.equal(DB.n, 0) });
 test('con cookie de equipo no se usa la copia pública', async () => { const { DB } = await lista(); DB.falla = () => 'D1_ERROR: caída'; a.equal((await pide(await isolate(), DB, '/api/estado', { headers: { cookie: 'equipo=x.y.z' } })).status, 500) });
+
+/* equipo y estadísticas */
+const manda = (w, DB, p, d, env = {}, h = {}) => w.fetch(new Request(B + p, { method: 'POST', headers: { origin: B, 'content-type': 'application/json', 'cf-connecting-ip': '1.1.1.' + (h.ip || 1), ...(h.ck ? { cookie: h.ck } : {}) }, body: JSON.stringify(d) }), { DB, ...env }, { waitUntil() { } });
+const CL = { CLAVES_EQUIPO: 'bianca:clave-de-prueba-uno, cristian:clave-de-prueba-dos', CLAVES_EQUIPO_2: 'ana:clave-de-prueba-tres, bianca:clave-de-prueba-xxx' };
+test('la segunda lista suma personas y no pisa a las primeras', async () => {
+  const { DB, w } = await lista(), entra = async (c, env = CL) => { const r = await manda(w, DB, '/api/equipo/entrar', { clave: c }, env); return r.status === 200 ? (await r.json()).nombre : r.status };
+  a.equal(await entra('clave-de-prueba-uno'), 'bianca'); a.equal(await entra('clave-de-prueba-dos'), 'cristian'); a.equal(await entra('clave-de-prueba-tres'), 'ana'); a.equal(await entra('clave-de-prueba-xxx'), 401); a.equal(await entra('clave-de-prueba-uno', { CLAVES_EQUIPO: CL.CLAVES_EQUIPO }), 'bianca');
+});
+test('estadísticas: cerradas al público, sin datos de personas, y no cuentan al equipo como visita', async () => {
+  const { DB, w } = await lista(), ver = ck => w.fetch(new Request(B + '/api/equipo/estadisticas', { headers: ck ? { cookie: ck } : {} }), { DB, ...CL }, { waitUntil() { } });
+  a.equal((await ver()).status, 401); a.equal((await ver('equipo=9999999999.ana.' + '0'.repeat(64))).status, 401);
+  const ck = (await manda(w, DB, '/api/equipo/entrar', { clave: 'clave-de-prueba-tres' }, CL)).headers.get('set-cookie').split(';')[0]; a.equal((await (await ver(ck)).json()).total.n, 0);
+  const v = await manda(w, DB, '/api/visita', {}, CL, { ip: 2 }); a.equal(v.status, 200); a.equal(v.headers.get('set-cookie'), null); await manda(w, DB, '/api/visita', {}, CL, { ip: 3 }); await manda(w, DB, '/api/visita', {}, CL, { ck });
+  DB.db.exec("INSERT INTO reportes(id,tipo,moja,lat,lon,fecha,creado,estado,revisado,persona,red,por) VALUES('p1','hay',1,-25.09,-57.52,'2026-12-27','2026-12-28T01:30:00.000Z','confirmado',2,'secretoA','redA','ana'),('p2','hay',1,-25.09,-57.52,'2026-12-28','2026-12-28T12:00:00.000Z','rechazado',2,'secretoA','redA','ana')");
+  const t = await (await ver(ck)).text(), d = JSON.parse(t); a.ok(!/secretoA|redA/.test(t)); a.equal(d.visitas[0].n, 2); a.deepEqual([d.total.n, d.total.personas, d.total.confirmados, d.total.rechazados], [2, 1, 1, 1]); a.deepEqual(d.dias.map(x => x.fecha), ['2026-12-28', '2026-12-27']); a.equal(d.puntos.length, 1); a.deepEqual({ ...d.por[0] }, { por: 'ana', aprobados: 1, rechazados: 1 }); a.ok(d.total.equipo > 90);
+  for (let i = 0; i < 60; i++) await manda(w, DB, '/api/visita', {}, CL, { ip: 9 }); a.equal((await manda(w, DB, '/api/visita', {}, CL, { ip: 9 })).status, 429);
+});

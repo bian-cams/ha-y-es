@@ -250,8 +250,9 @@ async function leer(req, max) { // corta apenas se pasa del máximo, aunque mien
 const texto = (v, max, min = 0, que = 'texto') => { const s = typeof v === 'string' ? v.normalize('NFC').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]+/g, ' ').replace(/\s+/g, ' ').trim() : ''; if (s.length < min) throw new Fallo(`Completá ${que}.`); if (s.length > max) throw new Fallo(`Acortá ${que}.`); return s };
 const metros = (a, b) => Math.hypot((a.lat - b.lat) * 111320, (a.lon - b.lon) * 100800);
 
-/* Claves del equipo: "bianca:clave-larga, cristian:otra-clave". Quitar a alguien de la lista le cierra la sesión. */
-const equipo = env => Object.fromEntries(String(env.CLAVES_EQUIPO || '').split(/[,\n]/).map(x => x.trim()).filter(Boolean).map(x => { const i = x.indexOf(':'); return [x.slice(0, i).trim().toLowerCase(), x.slice(i + 1).trim()] }).filter(([n, c]) => /^[a-z0-9]{2,20}$/.test(n) && c.length >= 16));
+/* Claves del equipo: "bianca:clave-larga, cristian:otra-clave". Quitar a alguien de la lista le cierra la sesión.
+   CLAVES_EQUIPO_2 suma personas sin volver a escribir las primeras (Cloudflare no deja leer un secreto guardado). Si un nombre está en las dos, vale la primera. */
+const equipo = env => Object.fromEntries([env.CLAVES_EQUIPO_2, env.CLAVES_EQUIPO].map(x => x || '').join(',').split(/[,\n]/).map(x => x.trim()).filter(Boolean).map(x => { const i = x.indexOf(':'); return [x.slice(0, i).trim().toLowerCase(), x.slice(i + 1).trim()] }).filter(([n, c]) => /^[a-z0-9]{2,20}$/.test(n) && c.length >= 16));
 async function esEquipo(req, env) { // devuelve el nombre de quien entró, o null
   const [v, n, f] = galleta(req, 'equipo').split('.'), E = equipo(env); if (!/^\d{10}$/.test(v || '') || !f || !Object.hasOwn(E, n) || +v <= Date.now() / 1000) return null;
   return igual(f, await firma(env, 'equipo:' + v + n, E[n])) ? n : null;
@@ -376,6 +377,26 @@ async function publicado(env) {
   const [r, a] = await env.DB.batch([env.DB.prepare("SELECT r.id,tipo,cm,lat,lon,r.creado,comentario,por,revisado,(SELECT group_concat(f.id) FROM fotos f WHERE f.reporte=r.id) fotos FROM reportes r WHERE estado='confirmado' ORDER BY r.creado DESC LIMIT 200"), env.DB.prepare("SELECT id,tipo,categoria,titulo,detalle,zona,nombre,telefono,creado,vence,por FROM avisos WHERE estado='aprobado' AND vence>? ORDER BY creado DESC LIMIT 200").bind(ahora())]);
   return json({ reportes: r.results, avisos: a.results });
 }
+/* Visitas: un número por día, sin guardar quién entró. Cada navegador avisa una vez por día. */
+const VISITAS = 'CREATE TABLE IF NOT EXISTS visitas(fecha TEXT PRIMARY KEY, n INTEGER NOT NULL)';
+async function visita(req, env) {
+  if (await esEquipo(req, env)) return json({ ok: 1 });
+  const { red } = await quien(req, env); await limite(env, 'v:' + red, 60, 86400); // sin mandar la cookie: mirar el mapa no deja ningún código
+  await env.DB.batch([env.DB.prepare(VISITAS), env.DB.prepare('INSERT INTO visitas VALUES(?,1) ON CONFLICT(fecha) DO UPDATE SET n=n+1').bind(hoyPy())]);
+  return json({ ok: 1 });
+}
+/* Números para el equipo. "persona IS NOT NULL" deja afuera los puntos que cargó el equipo desde fotos aéreas. No sale ningún dato de quién reportó. */
+async function estadisticas(env) {
+  const V = 'FROM reportes WHERE persona IS NOT NULL', q = s => env.DB.prepare(s);
+  const [, dias, total, puntos, fotos, avisos, por, visitas] = (await env.DB.batch([q(VISITAS),
+    q(`SELECT date(creado,'-3 hours') fecha,COUNT(*) n,COUNT(DISTINCT persona) personas ${V} GROUP BY 1 ORDER BY 1 DESC LIMIT 120`),
+    q(`SELECT COUNT(*) n,COUNT(DISTINCT persona) personas,COALESCE(SUM(estado='confirmado'),0) confirmados,COALESCE(SUM(estado='pendiente'),0) pendientes,COALESCE(SUM(estado='rechazado'),0) rechazados,(SELECT COUNT(*) FROM reportes WHERE persona IS NULL) equipo ${V}`),
+    q(`SELECT lat,lon ${V} AND estado<>'rechazado' ORDER BY creado DESC LIMIT 5000`), q('SELECT COUNT(*) n FROM fotos'),
+    q("SELECT tipo,COUNT(*) n FROM avisos WHERE estado='aprobado' AND vence>strftime('%Y-%m-%dT%H:%M:%fZ','now') GROUP BY tipo"),
+    q(`SELECT por,SUM(estado='confirmado') aprobados,SUM(estado='rechazado') rechazados ${V} AND por IS NOT NULL GROUP BY por ORDER BY COUNT(*) DESC`),
+    q('SELECT fecha,n FROM visitas ORDER BY fecha DESC LIMIT 120')])).map(x => x.results);
+  return json({ dias, total: total[0], puntos: puntos.map(p => [p.lat, p.lon]), fotos: fotos[0].n, avisos: Object.fromEntries(avisos.map(a => [a.tipo, a.n])), por, visitas });
+}
 async function decidir(req, env, yo) {
   const { clase, id, accion } = await cuerpo(req); if (!['aprobar', 'rechazar', 'sinfoto'].includes(accion) || typeof id !== 'string') throw new Fallo('Acción no válida.');
   if (clase === 'aviso') await env.DB.batch(accion === 'aprobar' ? [env.DB.prepare("UPDATE avisos SET estado='aprobado',vence=COALESCE(vence,?),por=? WHERE id=?").bind(hace(-24 * DIAS_AVISO), yo, id), env.DB.prepare('DELETE FROM denuncias WHERE aviso=?').bind(id)] : [env.DB.prepare("UPDATE avisos SET estado='rechazado',por=? WHERE id=?").bind(yo, id)]);
@@ -419,10 +440,11 @@ export default {
         if (p.startsWith('/foto/')) return await verFoto(req, env, p.slice(6));
         if (p === '/api/equipo/cola') { if (!await esEquipo(req, env)) throw new Fallo('Entrá con la clave del equipo.', 401); return await cola(env) }
         if (p === '/api/equipo/copias') { if (!await esEquipo(req, env)) throw new Fallo('Entrá con la clave del equipo.', 401); return json({ copias: (await env.DB.prepare('SELECT * FROM copias ORDER BY hecho DESC LIMIT 400').all()).results.reverse().map(c => ({ ...c, dias: JSON.parse(c.dias) })) }) }
+        if (p === '/api/equipo/estadisticas') { if (!await esEquipo(req, env)) throw new Fallo('Entrá con la clave del equipo.', 401); return await estadisticas(env) }
         if (p === '/api/equipo/publicado') { if (!await esEquipo(req, env)) throw new Fallo('Entrá con la clave del equipo.', 401); return await publicado(env) }
       } else if (req.method === 'POST') {
         if (req.headers.get('origin') !== u.origin) throw new Fallo('Pedido no permitido.', 403); // nada desde otras páginas
-        const pub = { '/api/reportes': reportar, '/api/avisos': avisar, '/api/avisos/denunciar': denunciar, '/api/avisos/borrar': borrar, '/api/equipo/entrar': entrar }[p]; if (pub) { const res = await pub(req, env); if (p === '/api/reportes' || p === '/api/avisos') ctx.waitUntil(avisarEquipo(env, u.origin).then(x => console.log('correo: ' + x))); return res }
+        const pub = { '/api/reportes': reportar, '/api/avisos': avisar, '/api/avisos/denunciar': denunciar, '/api/avisos/borrar': borrar, '/api/equipo/entrar': entrar, '/api/visita': visita }[p]; if (pub) { const res = await pub(req, env); if (p === '/api/reportes' || p === '/api/avisos') ctx.waitUntil(avisarEquipo(env, u.origin).then(x => console.log('correo: ' + x))); return res }
         const eq = { '/api/equipo/decidir': decidir, '/api/equipo/nivel': nivel, '/api/equipo/comunicado': comunicado, '/api/equipo/salir': salir }[p]; if (eq) { const yo = await esEquipo(req, env); if (!yo) throw new Fallo('Entrá con la clave del equipo.', 401); return await eq(req, env, yo) }
       }
       throw new Fallo('No encontrado.', 404);

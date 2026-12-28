@@ -73,3 +73,8 @@ header{left:0;right:0;top:auto;bottom:0}header h1{display:none}nav{flex:1;border
 .pin.mur i{width:24px;height:24px;left:-12px;top:-12px;border-radius:6px;background:#7a4a1e;color:#fff;font:700 14px/20px Barlow,sans-serif;text-align:center}.pin.mur .nom{left:-12px;top:18px}
 
 @media(max-width:374px){#dev{flex-direction:column;gap:1px}#dev a::after{inset:-2px -3px}}
+
+/* estadísticas del equipo */
+.cif{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}.cif div{background:var(--soft);border-radius:10px;padding:10px 12px}.cif b{display:block;font:600 28px/1.1 "Barlow Semi Condensed",Barlow,sans-serif}.cif span{font-size:14px;line-height:1.25;display:block;color:var(--mut)}
+.vb{display:flex;align-items:flex-end;height:124px;border-bottom:1px solid var(--line)}.vb button{flex:1;height:100%;min-height:0;padding:0 1px;border:0;border-radius:0;background:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:13px}.vb i{display:block;width:100%;max-width:24px;background:var(--ag);border-radius:4px 4px 0 0}.vb button:hover i,.vb button:focus i{background:var(--ink)}.vb span{white-space:nowrap}#est .lee{margin-bottom:4px}
+.hb>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;margin-bottom:11px;font-size:15px}.hb i{grid-column:1/-1;height:8px;background:var(--ag);border-radius:0 4px 4px 0}

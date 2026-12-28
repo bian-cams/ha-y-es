@@ -34,6 +34,7 @@ npx wrangler secret put TURNSTILE_SECRETO
 Hasta que estén los dos, el mapa se ve pero nadie puede enviar nada.
 
 - `CLAVES_EQUIPO`: una por persona, de 16 caracteres o más: `bianca:clave, cristian:otra-clave`. El nombre va en minúsculas, sin espacios ni tildes. La clave no puede tener comas.
+- `CLAVES_EQUIPO_2` (opcional): suma personas al equipo sin volver a escribir las primeras. Mismo formato: `nombre:clave`.
 
 ## Que se actualice solo desde GitHub
 
@@ -41,11 +42,12 @@ En Cloudflare: Workers, elegí el proyecto, Settings, Builds, y conectá este re
 
 ## Equipo
 
-Se entra en `/equipo` con la clave propia. La sesión dura 12 horas. Para sacar a alguien, volvé a cargar `CLAVES_EQUIPO` sin su nombre: su sesión se corta en el momento.
+Se entra en `/equipo` con la clave propia. La sesión dura 12 horas. Para sacar a alguien, volvé a cargar `CLAVES_EQUIPO` (o `CLAVES_EQUIPO_2`) sin su nombre: su sesión se corta en el momento.
 
 - **Por revisar:** fotos, reportes, servicios y lugares pendientes.
 - **Publicado:** lo que ya se ve, quién lo aprobó y el botón para quitarlo.
 - **Nivel del río:** carga manual si falla la lectura automática.
+- **Estadísticas:** visitas y reportes por día, reportes por barrio y quién revisó. Las visitas son un número por día, sin datos de quién entró.
 
 ## Correo al equipo
 
