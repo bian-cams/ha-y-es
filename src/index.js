@@ -379,6 +379,8 @@ async function publicado(env) {
 }
 /* Visitas: un número por día, sin guardar quién entró. Cada navegador avisa una vez por día. */
 const VISITAS = 'CREATE TABLE IF NOT EXISTS visitas(fecha TEXT PRIMARY KEY, n INTEGER NOT NULL)';
+/* Antes del contador: conexiones distintas por día (hora de Paraguay), sacadas el 28/12 del registro de Cloudflare, que se borra a los 7 días. La del 28 llega hasta las 15:08, cuando empezó el contador. */
+const VISITAS_VIEJAS = { '2026-12-22': 1089, '2026-12-23': 1542, '2026-12-24': 602, '2026-12-25': 435, '2026-12-26': 444, '2026-12-27': 552, '2026-12-28': 330 };
 async function visita(req, env) {
   if (await esEquipo(req, env)) return json({ ok: 1 });
   const { red } = await quien(req, env); await limite(env, 'v:' + red, 60, 86400); // sin mandar la cookie: mirar el mapa no deja ningún código
@@ -395,7 +397,9 @@ async function estadisticas(env) {
     q("SELECT tipo,COUNT(*) n FROM avisos WHERE estado='aprobado' AND vence>strftime('%Y-%m-%dT%H:%M:%fZ','now') GROUP BY tipo"),
     q(`SELECT por,SUM(estado='confirmado') aprobados,SUM(estado='rechazado') rechazados ${V} AND por IS NOT NULL GROUP BY por ORDER BY COUNT(*) DESC`),
     q('SELECT fecha,n FROM visitas ORDER BY fecha DESC LIMIT 120')])).map(x => x.results);
-  return json({ dias, total: total[0], puntos: puntos.map(p => [p.lat, p.lon]), fotos: fotos[0].n, avisos: Object.fromEntries(avisos.map(a => [a.tipo, a.n])), por, visitas });
+  const suma = { ...VISITAS_VIEJAS }; for (const v of visitas) suma[v.fecha] = (suma[v.fecha] || 0) + v.n;
+  const todas = Object.entries(suma).sort((a, b) => b[0].localeCompare(a[0])).map(([fecha, n]) => ({ fecha, n }));
+  return json({ dias, total: total[0], puntos: puntos.map(p => [p.lat, p.lon]), fotos: fotos[0].n, avisos: Object.fromEntries(avisos.map(a => [a.tipo, a.n])), por, visitas: todas });
 }
 async function decidir(req, env, yo) {
   const { clase, id, accion } = await cuerpo(req); if (!['aprobar', 'rechazar', 'sinfoto'].includes(accion) || typeof id !== 'string') throw new Fallo('Acción no válida.');
