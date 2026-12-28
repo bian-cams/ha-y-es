@@ -184,16 +184,22 @@ const preparar = env => listo ??= (async () => {
   SECRETO = f;
 })().catch(e => { listo = null; throw e });
 const TABLAS_MAS = ['CREATE TABLE IF NOT EXISTS copias(hecho TEXT PRIMARY KEY, fecha TEXT NOT NULL, nivel REAL NOT NULL, dias TEXT NOT NULL)', 'CREATE TABLE IF NOT EXISTS lecturas(fecha TEXT NOT NULL, hora TEXT NOT NULL, nivel REAL NOT NULL, PRIMARY KEY(fecha,hora))'];
+/* Servicios que carga el equipo. Cada uno entra una sola vez: la marca en config evita que vuelva si después lo quitan.
+   id, categoría, título, detalle, zona, nombre, teléfono, creado, vence */
+const SERVICIOS = [
+  ['5e70000000000002', 'Electricidad y plomería', 'Desinstala aires acondicionados sin cobrar', 'Baja el aire acondicionado sin costo. Escribile o llamalo para coordinar. Su publicación no dice si también lo traslada o lo vuelve a instalar: consultale.', 'Villa Hayes', 'Gustavo Riveros', '0981 133 026', '2026-12-28T18:46:00.000Z', '2027-01-11T18:46:00.000Z']];
 /* Lecturas viejas y puntos de las fotos aéreas: se cargan una sola vez por cada cambio de estas listas. La huella queda en config y entra en la misma transacción:
    si algo falla no queda nada a medias y se vuelve a intentar al minuto. */
 const ponerAlDia = env => alDia || Date.now() < noAntes ? Promise.resolve() : poniendo ??= (async () => {
   const filas = JSON.stringify(AEREAS.map(([id, tipo, lat, lon, que, creado = '2026-12-25T14:00:00.000Z', de = 'Foto aérea publicada el 25 de diciembre. ']) => [id, tipo, tipo === 'seco' ? 0 : 1, lat, lon, creado, de + que]));
-  const huella = hex(await crypto.subtle.digest('SHA-256', enc.encode(JSON.stringify([filas, LECTURAS_VIEJAS, COPIAS_VIEJAS])))).slice(0, 16);
+  const huella = hex(await crypto.subtle.digest('SHA-256', enc.encode(JSON.stringify([filas, LECTURAS_VIEJAS, COPIAS_VIEJAS, SERVICIOS])))).slice(0, 16);
   if (puesta !== huella) {
     const c = k => `json_extract(value,'$[${k}]')`;
     await insistir('cargar datos', () => env.DB.batch([...TABLAS_MAS.map(x => env.DB.prepare(x)),
       ...LECTURAS_VIEJAS.map(x => env.DB.prepare('INSERT OR IGNORE INTO lecturas VALUES(?,?,?)').bind(...x)), ...COPIAS_VIEJAS.map(x => env.DB.prepare('INSERT OR IGNORE INTO copias VALUES(?,?,?,?)').bind(...x)),
       env.DB.prepare(`INSERT OR IGNORE INTO reportes(id,tipo,moja,cm,lat,lon,fecha,creado,estado,revisado,comentario,por) SELECT ${c(0)},${c(1)},${c(2)},NULL,${c(3)},${c(4)},substr(${c(5)},1,10),${c(5)},'confirmado',2,${c(6)},'bianca' FROM json_each(?)`).bind(filas),
+      ...SERVICIOS.flatMap(x => [env.DB.prepare("INSERT OR IGNORE INTO avisos(id,tipo,categoria,titulo,detalle,zona,nombre,telefono,creado,vence,estado,por) SELECT ?,'servicio',?,?,?,?,?,?,?,?,'aprobado','bianca' WHERE NOT EXISTS(SELECT 1 FROM config WHERE clave=?)").bind(...x, 'aviso:' + x[0]),
+        env.DB.prepare("INSERT OR IGNORE INTO config VALUES(?,'1')").bind('aviso:' + x[0])]),
       env.DB.prepare("INSERT INTO config VALUES('datos',?) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor").bind(huella)]), 2);
     puesta = huella; console.log('datos al día: ' + huella);
   }
