@@ -127,3 +127,8 @@ Cuatro fotos calzadas sobre OpenStreetMap con cruces de calles. Error en los cru
 - Cargado en `src/index.js`: `eq0101sl1` (borde) y `eq0101sl2` a `sl5` (secos). Los secos salen de la zona marcada a mano, no son lugares medidos uno por uno.
 - El agua de esa franja salía de `spmxyw5g0v`, un punto inicial del 22/12 que queda reemplazado. Al sur de la zona marcada también se retira agua del campo que dependía de ese punto: falta confirmarlo en el lugar.
 - No se tocó el agua junto a la Transchaco, al noroeste de la zona marcada: tiene reportes del 29/12.
+
+## Laudo Hayes, República Argentina y Acosta Ñu (1/1, 13:01, río en 9,41 m)
+
+- El equipo pasó dos puntos del borde (-25.084413, -57.539201 y -25.085887, -57.536475) y marcó el límite sobre una captura satelital. Los otros tres puntos (`eq0101lh2`, `lh3`, `lh5`) salen de esos trazos, calzados con seis cruces de calles; error de unos metros.
+- Reemplazan a los secos `aer2712fc3`, `aer2712fc4` (27/12) y `4b7f92516ec03e98` (25/12), a menos de 120 m.

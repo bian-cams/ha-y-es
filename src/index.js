@@ -166,7 +166,12 @@ const AEREAS = [
   ['eq0101sl2', 'seco', -25.098582, -57.536017, 'Santa Librada: zona sin agua.', '2027-01-01T15:42:00.000Z', 'Dato del equipo del 1 de enero. '],
   ['eq0101sl3', 'seco', -25.099333, -57.535405, 'Santa Librada: zona sin agua.', '2027-01-01T15:42:00.000Z', 'Dato del equipo del 1 de enero. '],
   ['eq0101sl4', 'seco', -25.100075, -57.53484, 'Santa Librada: zona sin agua.', '2027-01-01T15:42:00.000Z', 'Dato del equipo del 1 de enero. '],
-  ['eq0101sl5', 'seco', -25.1008, -57.534368, 'Santa Librada: zona sin agua.', '2027-01-01T15:42:00.000Z', 'Dato del equipo del 1 de enero. ']];
+  ['eq0101sl5', 'seco', -25.1008, -57.534368, 'Santa Librada: zona sin agua.', '2027-01-01T15:42:00.000Z', 'Dato del equipo del 1 de enero. '],
+  ['eq0101lh1', 'llego', -25.084413, -57.539201, 'Laudo Hayes: el agua llega hasta acá.', '2027-01-01T16:01:00.000Z', 'Dato del equipo del 1 de enero. '],
+  ['eq0101lh2', 'llego', -25.085311, -57.537129, 'República Argentina, al lado del Club de Suboficiales: el agua llega hasta acá.', '2027-01-01T16:01:00.000Z', 'Dato del equipo del 1 de enero. '],
+  ['eq0101lh3', 'llego', -25.085575, -57.536749, 'Al lado del Club de Suboficiales: el agua llega hasta acá.', '2027-01-01T16:01:00.000Z', 'Dato del equipo del 1 de enero. '],
+  ['eq0101lh4', 'llego', -25.085887, -57.536475, 'Acosta Ñu: el agua llega hasta acá.', '2027-01-01T16:01:00.000Z', 'Dato del equipo del 1 de enero. '],
+  ['eq0101lh5', 'llego', -25.086133, -57.53616, 'Lote entre Acosta Ñu y Laudo Hayes: el agua llega hasta acá.', '2027-01-01T16:01:00.000Z', 'Dato del equipo del 1 de enero. ']];
 
 /* Los errores que se van solos se repiten; el límite diario del plan no, porque dura hasta las 21:00 de Paraguay. */
 const espera = ms => new Promise(k => setTimeout(k, ms)), limiteDiario = e => /daily row|exceeded D1/i.test(e?.message || '');
