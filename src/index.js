@@ -161,7 +161,12 @@ const AEREAS = [
   ['aer2712ne8', 'seco', -25.094764, -57.548553, 'Nueva Esperanza: casas sin agua alrededor.', HOY27, DE_27],
   ['aer2712pr1', 'llego', -25.096189, -57.544265, "Camino al oeste de Pa'i Roberto: el agua llega hasta acá.", HOY27, DE_27],
   ['aer2712pr2', 'seco', -25.095147, -57.543451, "Pa'i Roberto: esquina sin agua.", HOY27, DE_27],
-  ['aer2712pr3', 'seco', -25.094388, -57.544512, "Pa'i Roberto: calle sin agua.", HOY27, DE_27]];
+  ['aer2712pr3', 'seco', -25.094388, -57.544512, "Pa'i Roberto: calle sin agua.", HOY27, DE_27],
+  ['eq0101sl1', 'llego', -25.099835, -57.537349, 'Santa Librada: el agua llega hasta acá.', '2027-01-01T15:42:00.000Z', 'Dato del equipo del 1 de enero. '],
+  ['eq0101sl2', 'seco', -25.098582, -57.536017, 'Santa Librada: zona sin agua.', '2027-01-01T15:42:00.000Z', 'Dato del equipo del 1 de enero. '],
+  ['eq0101sl3', 'seco', -25.099333, -57.535405, 'Santa Librada: zona sin agua.', '2027-01-01T15:42:00.000Z', 'Dato del equipo del 1 de enero. '],
+  ['eq0101sl4', 'seco', -25.100075, -57.53484, 'Santa Librada: zona sin agua.', '2027-01-01T15:42:00.000Z', 'Dato del equipo del 1 de enero. '],
+  ['eq0101sl5', 'seco', -25.1008, -57.534368, 'Santa Librada: zona sin agua.', '2027-01-01T15:42:00.000Z', 'Dato del equipo del 1 de enero. ']];
 
 /* Los errores que se van solos se repiten; el límite diario del plan no, porque dura hasta las 21:00 de Paraguay. */
 const espera = ms => new Promise(k => setTimeout(k, ms)), limiteDiario = e => /daily row|exceeded D1/i.test(e?.message || '');

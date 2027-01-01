@@ -120,3 +120,10 @@ Cuatro fotos calzadas sobre OpenStreetMap con cruces de calles. Error en los cru
 
 - Nueva Esperanza, Santa Librada, Bouvier, Alonso y El Niño (`nes`, `sli`, `bou`, `alo`, `eln` en `datos.js`). El centro y el radio de cada uno salen de los puntos cargados: no son límites oficiales.
 - Bouvier se superpone con "Borde sur" y Alonso con "Costanera": un mismo reporte puede contar en los dos.
+
+## Santa Librada, borde del agua (1/1, 12:42, río en 9,41 m)
+
+- El equipo marcó sobre una captura del mapa una zona sin agua, entre Eusebio Ayala, la avenida Insaurralde y el campo del sureste, y pasó el punto hasta donde llega: -25.099835, -57.537349.
+- Cargado en `src/index.js`: `eq0101sl1` (borde) y `eq0101sl2` a `sl5` (secos). Los secos salen de la zona marcada a mano, no son lugares medidos uno por uno.
+- El agua de esa franja salía de `spmxyw5g0v`, un punto inicial del 22/12 que queda reemplazado. Al sur de la zona marcada también se retira agua del campo que dependía de ese punto: falta confirmarlo en el lugar.
+- No se tocó el agua junto a la Transchaco, al noroeste de la zona marcada: tiene reportes del 29/12.
